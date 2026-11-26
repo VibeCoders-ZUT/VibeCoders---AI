@@ -1,0 +1,14 @@
+framework:
+    session:
+        cookie_httponly: true
+        cookie_secure: auto
+        cookie_samesite: lax
+        cookie_lifetime: 0
+        gc_maxlifetime: 3600
+        gc_probability: 1
+        gc_divisor: 100
+
+when@prod:
+    framework:
+        session:
+            cookie_secure: true
