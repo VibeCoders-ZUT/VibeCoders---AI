@@ -1,5 +1,20 @@
 twig:
     file_name_pattern: '*.twig'
+    charset: UTF-8
+
+    date:
+        format: 'd.m.Y'
+        timezone: 'Europe/Warsaw'
+
+    number_format:
+        decimals: 2
+        decimal_point: ','
+        thousands_separator: ' '
+
+    globals:
+        unit_weight: 'kg'
+        unit_length: 'cm'
+        first_day_of_week: 1
 
 when@test:
     twig:
