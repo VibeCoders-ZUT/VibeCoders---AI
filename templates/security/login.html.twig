@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Wykresix - logowanie</title>
+</head>
+<body>
+
+    <h1>Logowanie</h1>
+
+    {% if error %}
+        <p>Nie można się zalogować. Sprawdź dane lub spróbuj później.</p>
+    {% endif %}
+
+    <form method="post" action="{{ path('app_login') }}">
+
+        <label for="email">Adres e-mail</label>
+        <input
+            type="email"
+            id="email"
+            name="email"
+            value="{{ last_email }}"
+            required
+        >
+
+        <label for="password">Hasło</label>
+        <input
+            type="password"
+            id="password"
+            name="password"
+            required
+        >
+
+        <input
+            type="hidden"
+            name="_csrf_token"
+            value="{{ csrf_token('authenticate') }}"
+        >
+
+        <button type="submit">Zaloguj</button>
+
+    </form>
+
+</body>
+</html>
