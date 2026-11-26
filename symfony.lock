@@ -50,6 +50,9 @@
             "bin/phpunit"
         ]
     },
+    "squizlabs/php_codesniffer": {
+        "version": "4.0.4"
+    },
     "symfony/asset-mapper": {
         "version": "7.4",
         "recipe": {
