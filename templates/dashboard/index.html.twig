@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Wykresix - panel użytkownika</title>
+</head>
+<body>
+
+    <h1>Wykresix</h1>
+
+    <p>Zalogowano jako: {{ app.user.userIdentifier }}</p>
+
+    {% if is_granted('ROLE_ADMIN') %}
+        <p>Uprawnienia administratora</p>
+    {% endif %}
+
+    <form method="post" action="{{ path('app_logout') }}">
+        <input
+            type="hidden"
+            name="_csrf_token"
+            value="{{ csrf_token('logout') }}"
+        >
+
+        <button type="submit">Wyloguj</button>
+    </form>
+
+</body>
+</html>
