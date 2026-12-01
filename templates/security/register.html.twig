@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Wykresix - rejestracja</title>
+</head>
+<body>
+    <main>
+        <h1>Utwórz konto</h1>
+
+        {% if error %}
+            <p role="alert">{{ error }}</p>
+        {% endif %}
+
+        <form method="post" action="{{ path('app_register') }}">
+            <p>
+                <label for="email">Adres e-mail</label>
+                <input type="email" id="email" name="email" value="{{ email }}" autocomplete="email" maxlength="180" required>
+            </p>
+
+            <p>
+                <label for="password">Hasło</label>
+                <input type="password" id="password" name="password" autocomplete="new-password" minlength="8" aria-describedby="password-hint" required>
+                <small id="password-hint">Co najmniej 8 znaków, w tym litera i cyfra.</small>
+            </p>
+
+            <p>
+                <label>
+                    <input type="checkbox" name="accepted_terms" value="1" {% if accepted_terms %}checked{% endif %} required>
+                    Akceptuję zasady korzystania z aplikacji.
+                </label>
+            </p>
+
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('register') }}">
+            <button type="submit">Zarejestruj się</button>
+        </form>
+
+        <p><a href="{{ path('app_login') }}">Przejdź do logowania</a></p>
+    </main>
+</body>
+</html>

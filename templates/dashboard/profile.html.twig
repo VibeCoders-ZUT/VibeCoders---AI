@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Wykresix - edycja profilu</title>
+</head>
+<body>
+    <main>
+        <h1>Edytuj profil</h1>
+
+        {% for message in app.flashes('profile_success') %}
+            <p role="status">{{ message }}</p>
+        {% endfor %}
+
+        {% if error %}
+            <p role="alert">{{ error }}</p>
+        {% endif %}
+
+        <form method="post" action="{{ path('app_profile_edit') }}">
+            <p>
+                <label for="email">Adres e-mail</label>
+                <input type="email" id="email" name="email" value="{{ email }}" autocomplete="username" maxlength="180" required>
+            </p>
+
+            <p>
+                <label for="current_password">Obecne hasło</label>
+                <input type="password" id="current_password" name="current_password" autocomplete="current-password" required>
+            </p>
+
+            <p>
+                <label for="new_password">Nowe hasło (opcjonalnie)</label>
+                <input type="password" id="new_password" name="new_password" autocomplete="new-password" minlength="8" aria-describedby="password-hint">
+                <small id="password-hint">Co najmniej 8 znaków, w tym litera i cyfra.</small>
+            </p>
+
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('edit_profile') }}">
+            <button type="submit">Zapisz zmiany</button>
+        </form>
+
+        <p><a href="{{ path('app_dashboard') }}">Wróć do panelu</a></p>
+    </main>
+</body>
+</html>

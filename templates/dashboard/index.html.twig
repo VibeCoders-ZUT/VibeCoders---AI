@@ -14,6 +14,8 @@
         <p>Uprawnienia administratora</p>
     {% endif %}
 
+    <p><a href="{{ path('app_profile_edit') }}">Edytuj profil</a></p>
+
     <form method="post" action="{{ path('app_logout') }}">
         <input
             type="hidden"
