@@ -1,5 +1,5 @@
 body:has(.exercise-overlay) { overflow: hidden; }
-
+/* Style okna wyboru i dodawania ćwiczeń na komputerze i telefonie. */
 .exercise-overlay {
     position: fixed;
     inset: 0;
@@ -126,7 +126,7 @@ body:has(.exercise-overlay) { overflow: hidden; }
     font-weight: 650;
 }
 
-.exercise-row-text, .exercise-status { overflow-wrap: anywhere; }
+.exercise-row-text { overflow-wrap: anywhere; }
 .exercise-row small { display: block; color: #555; }
 .exercise-empty { padding-block: 12px; color: #555; }
 .exercise-create { margin-top: 20px; }
@@ -138,9 +138,6 @@ body:has(.exercise-overlay) { overflow: hidden; }
 }
 
 .exercise-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
-.exercise-status, .exercise-error { padding: 8px 12px; border-radius: 10px; font-size: .875rem; }
-.exercise-status { background: #edf7ee; color: #245832; }
-.exercise-error { background: #fff4f1; color: #a42f22; }
 
 @media (max-width: 767px) {
     .exercise-overlay { padding-top: min(72px, 10svh); }

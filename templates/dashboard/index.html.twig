@@ -1,14 +1,9 @@
-<!DOCTYPE html>
-<html lang="{{ app.request.locale }}">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ 'dashboard.page_title'|trans }}</title>
-    {% block stylesheets %}{% endblock %}
-</head>
-<body>
+{% extends 'base.html.twig' %}
 
-    <main{% block dashboard_attributes %}{% endblock %}>
+{% block title %}{{ 'dashboard.page_title'|trans }}{% endblock %}
+{% block main_attributes %} class="site-shell site-dashboard"{% endblock %}
+
+{% block body %}
     <h1>{{ 'app.name'|trans }}</h1>
 
     <p>{{ 'dashboard.signed_in_as'|trans({'%email%': app.user.userIdentifier}) }}</p>
@@ -17,20 +12,12 @@
         <p>{{ 'dashboard.admin'|trans }}</p>
     {% endif %}
 
-    <p><a href="{{ path('app_profile_edit') }}">{{ 'dashboard.edit_profile'|trans }}</a></p>
-    <p><a href="{{ path('app_exercises') }}">{{ 'exercise.catalog'|trans }}</a></p>
-
-    <form method="post" action="{{ path('app_logout') }}">
-        <input
-            type="hidden"
-            name="_csrf_token"
-            value="{{ csrf_token('logout') }}"
-        >
-
-        <button type="submit">{{ 'dashboard.logout'|trans }}</button>
-    </form>
-
-    </main>
-    {% block dashboard_overlay %}{% endblock %}
-</body>
-</html>
+    <div class="site-dashboard-actions">
+        <a class="site-action" href="{{ path('app_profile_edit') }}">{{ 'dashboard.edit_profile'|trans }}</a>
+        <a class="site-action" href="{{ path('app_exercises') }}">{{ 'exercise.catalog'|trans }}</a>
+        <form method="post" action="{{ path('app_logout') }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+            <button type="submit" class="site-action">{{ 'dashboard.logout'|trans }}</button>
+        </form>
+    </div>
+{% endblock %}

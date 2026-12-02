@@ -1,48 +1,48 @@
+{# Pokazuje profil w tle. Atrybut inert blokuje klikanie i przechodzenie klawiszem Tab po tle, gdy okno jest otwarte. #}
 {% extends 'dashboard/profile.html.twig' %}
 
-{% block profile_attributes %} inert{% endblock %}
-
-{% block profile_overlay %}
-    <div class="delete-overlay">
-        <dialog class="delete-dialog" open aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-description">
-            <div class="delete-toolbar">
-                <span class="delete-icon" aria-hidden="true">{{ block('trash_icon') }}</span>
-                <a class="profile-button delete-close" href="{{ path('app_profile_edit') }}" aria-label="{{ 'form.close'|trans }}">×</a>
+{% block layout_attributes %} inert{% endblock %}
+{# Wczytuje skrypt, który pozwala zamknąć okno klawiszem Escape. #}
+{% block javascripts %}
+    <script defer src="{{ asset('delete-dialog.js') }}"></script>
+{% endblock %}
+{# Wstawia wspólne okno potwierdzenia. Przekazuje mu tytuł, adres powrotu do profilu i adres, na który formularz wyśle dane. #}
+{% block overlay %}
+    {% embed 'components/_delete_dialog.html.twig' with {
+        title: 'deletion.title',
+        cancel_url: path('app_profile_edit'),
+        action_url: path('app_profile_delete'),
+        csrf_id: 'delete_account',
+        submit_label: 'deletion.submit',
+        form_error: delete_error
+    } %}
+        {# Uzupełnia wspólne okno o ostrzeżenie, że usunięcie konta jest trwałe. #}
+        {% block dialog_description %}
+            {{ 'deletion.description'|trans }}
+            <strong>{{ 'deletion.irreversible'|trans }}</strong>
+        {% endblock %}
+        {# Pole na aktualne hasło. Po otwarciu okna otrzymuje fokus, a ewentualny błąd pojawia się bezpośrednio pod nim. #}
+        {% block dialog_fields %}
+            {% import 'components/_form.html.twig' as ui %}
+            {{ ui.label('delete-password', 'deletion.password_label', required: true, class: 'delete-password-label') }}
+            <div class="delete-password">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+                </svg>
+                <input type="password" id="delete-password" name="password" autocomplete="current-password" autofocus required
+                       {{ ui.field_attributes('delete-password', delete_field_errors.password|default(null)) }}>
             </div>
-            <h2 id="delete-title">{{ 'deletion.title'|trans }}</h2>
-            <p id="delete-description">
-                {{ 'deletion.description'|trans }}
-                <strong>{{ 'deletion.irreversible'|trans }}</strong>
-            </p>
-
-            {% if delete_error %}
-                <p class="delete-error" role="alert">{{ delete_error|trans }}</p>
-            {% endif %}
-
-            <form method="post" action="{{ path('app_profile_delete') }}">
-                <label class="delete-password-label" for="delete-password">{{ 'deletion.password_label'|trans }} <span aria-hidden="true">*</span></label>
-                <div class="delete-password">
-                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
-                    </svg>
-                    <input type="password" id="delete-password" name="password" autocomplete="current-password" autofocus required>
-                </div>
+            {{ ui.field_error('delete-password', delete_field_errors.password|default(null)) }}
+            {# Zaznaczenie pola wysyła confirmed=1. Jeśli formularz wróci z błędem, Twig zachowa zaznaczenie użytkownika. #}
+            <div class="delete-confirmation-field">
                 <label class="delete-confirmation">
-                    <input type="checkbox" name="confirmed" value="1" {% if confirmed %}checked{% endif %} required>
+                    <input type="checkbox" id="delete-confirmed" name="confirmed" value="1" {% if confirmed %}checked{% endif %} required
+                           {{ ui.field_attributes('delete-confirmed', delete_field_errors.confirmed|default(null)) }}>
                     <span>{{ 'deletion.confirmation'|trans }}</span>
                 </label>
-                <input type="hidden" name="_csrf_token" value="{{ csrf_token('delete_account') }}">
-                <div class="delete-actions">
-                    <a class="profile-button" href="{{ path('app_profile_edit') }}">{{ 'form.cancel'|trans }}</a>
-                    <button class="profile-button delete-submit" type="submit">{{ block('trash_icon') }} {{ 'deletion.submit'|trans }}</button>
-                </div>
-            </form>
-        </dialog>
-    </div>
-{% endblock %}
-
-{% block trash_icon %}
-    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/>
-    </svg>
+                {{ ui.field_error('delete-confirmed', delete_field_errors.confirmed|default(null)) }}
+            </div>
+        {% endblock %}
+    {% endembed %}
 {% endblock %}

@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\User;
+use App\Service\FormValidationException;
 use App\Service\UserDeletionService;
 use App\Service\UserProfileService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -28,6 +29,7 @@ class DashboardController extends AbstractController
     ): Response {
         $email = $user->getUserIdentifier();
         $error = null;
+        $fieldErrors = [];
 
         if ($request->isMethod('POST')) {
             $email = $request->request->getString('email');
@@ -47,8 +49,8 @@ class DashboardController extends AbstractController
                     $this->addFlash('profile_success', 'profile.saved');
 
                     return $this->redirectToRoute('app_profile_edit', status: Response::HTTP_SEE_OTHER);
-                } catch (\InvalidArgumentException $exception) {
-                    $error = $exception->getMessage();
+                } catch (FormValidationException $exception) {
+                    $fieldErrors = $exception->errors;
                 }
             }
         }
@@ -56,9 +58,12 @@ class DashboardController extends AbstractController
         return $this->render('dashboard/profile.html.twig', [
             'email' => $email,
             'error' => $error,
-        ]);
+            // Przekazuje do Twiga błędy przypisane do konkretnych pól formularza.
+            'field_errors' => $fieldErrors,
+        ], $error || $fieldErrors ? new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY) : null);
     }
-
+//dodanie funckji delete profile
+    // GET otwiera okno usuwania konta, a POST obsługuje wysłany formularz.
     #[Route('/dashboard/profile/delete', name: 'app_profile_delete', methods: ['GET', 'POST'])]
     public function deleteProfile(
         #[CurrentUser] User $user,
@@ -67,34 +72,38 @@ class DashboardController extends AbstractController
         TokenStorageInterface $tokenStorage
     ): Response {
         $error = null;
+        $fieldErrors = [];
         $confirmed = false;
-
         if ($request->isMethod('POST')) {
             $confirmed = $request->request->getString('confirmed') === '1';
-
+            // Sprawdzamy token CSRF przed zmianą danych profilu.
             if (!$this->isCsrfTokenValid('delete_account', $request->request->getString('_csrf_token'))) {
                 $error = 'form.expired';
             } else {
                 try {
+                    // Serwis sprawdza hasło i potwierdzenie, a potem usuwa konto i powiązane dane.
                     $deletionService->deleteAccount($user, $request->request->getString('password'), $confirmed);
+                } catch (FormValidationException $exception) {
+                    $fieldErrors = $exception->errors;
                 } catch (\InvalidArgumentException $exception) {
                     $error = $exception->getMessage();
                 }
-
-                if ($error === null) {
+                // Po udanym usunięciu kończy sesję i przekierowuje do logowania z potwierdzeniem.
+                if ($error === null && $fieldErrors === []) {
                     $tokenStorage->setToken(null);
                     $request->getSession()->invalidate();
-                    $this->addFlash('account_deleted', 'deletion.success');
+                    $this->addFlash('account_success', 'deletion.success');
 
                     return $this->redirectToRoute('app_login', status: Response::HTTP_SEE_OTHER);
                 }
             }
         }
-
+    // Przekazuje do okna stan checkboxa i błędy do wyświetlenia przy polach.
         return $this->render('dashboard/delete_profile.html.twig', [
             'email' => $user->getUserIdentifier(),
             'confirmed' => $confirmed,
             'delete_error' => $error,
-        ]);
+            'delete_field_errors' => $fieldErrors,
+        ], $error || $fieldErrors ? new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY) : null);
     }
 }

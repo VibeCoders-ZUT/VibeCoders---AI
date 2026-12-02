@@ -1,3 +1,4 @@
+// Odlicza czas blokady logowania i odblokowuje przycisk po zakończeniu odliczania.
 const button = document.querySelector('#login-submit');
 
 if (button.disabled) {
@@ -11,7 +12,7 @@ if (button.disabled) {
 
         if (seconds === 0) {
             button.disabled = false;
-            countdown.closest('.auth-alert').hidden = true;
+            countdown.closest('.ui-notice').hidden = true;
         } else {
             window.setTimeout(updateCountdown, 1000);
         }

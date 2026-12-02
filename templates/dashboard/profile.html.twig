@@ -1,56 +1,61 @@
-<!DOCTYPE html>
-<html lang="{{ app.request.locale }}">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ 'profile.page_title'|trans }}</title>
+{# Profil korzysta ze wspólnego nagłówka, menu i stopki z szablonu bazowego. #}
+{% extends 'base.html.twig' %}
+{# Udostępnia wspólne etykiety, komunikaty i błędy formularzy pod nazwą ui. #}
+{% import 'components/_form.html.twig' as ui %}
+
+{% block title %}{{ 'profile.page_title'|trans }}{% endblock %}
+{% block main_attributes %} class="site-shell profile-main"{% endblock %}
+
+{% block stylesheets %}
     <link rel="stylesheet" href="{{ asset('styles/profile.css') }}">
-</head>
-<body>
-    <div class="profile-page"{% block profile_attributes %}{% endblock %}>
-    <header class="profile-header">
-        <div class="profile-header-inner">
-            <a class="profile-brand" href="{{ path('app_dashboard') }}">{{ 'app.wordmark'|trans }} <span aria-hidden="true">●</span></a>
-            <a class="profile-button" href="{{ path('app_dashboard') }}">{{ 'dashboard.menu'|trans }}</a>
-        </div>
-    </header>
-    <main class="profile-main">
-        <p class="profile-eyebrow">{{ 'profile.account'|trans }}</p>
-        <h1>{{ 'profile.title'|trans }}</h1>
-        <p>{{ 'profile.summary'|trans }}</p>
+{% endblock %}
 
-        {% for message in app.flashes('profile_success') %}
-            <p role="status">{{ message|trans }}</p>
-        {% endfor %}
+{% block body %}
+    <p class="profile-eyebrow">{{ 'profile.account'|trans }}</p>
+    <h1>{{ 'profile.title'|trans }}</h1>
+    <p>{{ 'profile.summary'|trans }}</p>
+    {# Wyświetla jednorazowe potwierdzenie po zapisaniu zmian i powrocie na profil. #}
+    {% for message in app.flashes('profile_success') %}
+        {{ ui.notice(message, 'success') }}
+    {% endfor %}
+    {# Wyświetla ogólny błąd formularza, np. „Formularz wygasł”. Gdy błędu nie ma, nic się nie pojawia #}
+    {{ ui.notice(error|default(null)) }}
 
-        {% if error is defined and error %}
-            <p role="alert">{{ error|trans }}</p>
-        {% endif %}
-
-        <div class="profile-grid">
+    <div class="profile-grid">
         <section class="profile-card">
-        <h2>{{ 'profile.details'|trans }}</h2>
-        <form method="post" action="{{ path('app_profile_edit') }}">
-            <p>
-                <label for="email">{{ 'form.email'|trans }}</label>
-                <input type="email" id="email" name="email" value="{{ email }}" autocomplete="username" maxlength="180" required>
-            </p>
+            <h2>{{ 'profile.details'|trans }}</h2>
+            <form method="post" action="{{ path('app_profile_edit') }}">
+                <div class="profile-field">
+                    {# Łączy etykietę adresu e-mail z polem i pokazuje gwiazdkę. #}
+                    {{ ui.label('email', 'form.email', required: true) }}
+                    <input type="email" id="email" name="email" value="{{ email }}" autocomplete="username" maxlength="180" required
+                        {# Powiązanie pola e-mail z komunikatem błędu dla czytnika ekranu. #}
+                        {{ ui.field_attributes('email', field_errors.email|default(null)) }}>
+                    {# Wyświetla błąd pod polem adresu e-mail. #}
+                    {{ ui.field_error('email', field_errors.email|default(null)) }}
+                </div>
 
-            <p>
-                <label for="current_password">{{ 'profile.current_password'|trans }}</label>
-                <input type="password" id="current_password" name="current_password" autocomplete="current-password" required>
-            </p>
+                <div class="profile-field">
+                    {# Etykieta do hasel#}
+                    {{ ui.label('current_password', 'profile.current_password', required: true) }}
+                    <input type="password" id="current_password" name="current_password" autocomplete="current-password" required
+                           {{ ui.field_attributes('current_password', field_errors.current_password|default(null)) }}>
+                    {{ ui.field_error('current_password', field_errors.current_password|default(null)) }}
+                </div>
+                {# Etykieta do nowego hasla obsluga bledow#}
+                <div class="profile-field">
+                    {{ ui.label('new_password', 'profile.new_password') }}
+                    <input type="password" id="new_password" name="new_password" autocomplete="new-password" minlength="8"
+                           {{ ui.field_attributes('new_password', field_errors.new_password|default(null), 'password-hint') }}>
+                    {{ ui.field_error('new_password', field_errors.new_password|default(null)) }}
+                    <small id="password-hint">{{ 'profile.password_hint'|trans }}</small>
+                </div>
 
-            <p>
-                <label for="new_password">{{ 'profile.new_password'|trans }}</label>
-                <input type="password" id="new_password" name="new_password" autocomplete="new-password" minlength="8" aria-describedby="password-hint">
-                <small id="password-hint">{{ 'profile.password_hint'|trans }}</small>
-            </p>
-
-            <input type="hidden" name="_csrf_token" value="{{ csrf_token('edit_profile') }}">
-            <button class="profile-button" type="submit">{{ 'profile.save'|trans }}</button>
-        </form>
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('edit_profile') }}">
+                <button class="profile-button" type="submit">{{ 'profile.save'|trans }}</button>
+            </form>
         </section>
+
         <div class="profile-side">
             <section class="profile-card">
                 <h2>{{ 'profile.session'|trans }}</h2>
@@ -63,12 +68,10 @@
             <section class="profile-card">
                 <h2>{{ 'deletion.heading'|trans }}</h2>
                 <p>{{ 'deletion.summary'|trans }}</p>
+                {# Otwiera okno potwierdzenia, w którym użytkownik podaje hasło. #}
+                {# Teksty interfejsu są pobierane z katalogu tłumaczeń. #}
                 <a class="profile-button profile-delete-link" href="{{ path('app_profile_delete') }}">{{ 'deletion.open'|trans }}</a>
             </section>
         </div>
-        </div>
-    </main>
     </div>
-    {% block profile_overlay %}{% endblock %}
-</body>
-</html>
+{% endblock %}

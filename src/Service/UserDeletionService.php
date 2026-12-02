@@ -21,9 +21,8 @@ class UserDeletionService
         bool $confirmed
     ): void {
         if (!$confirmed) {
-            throw new \InvalidArgumentException(
-                'deletion.confirmation_required'
-            );
+            // Klucz 'confirmed' kieruje komunikat pod checkbox potwierdzenia.
+            throw new FormValidationException(['confirmed' => 'deletion.confirmation_required']);
         }
 
         if (
@@ -32,9 +31,8 @@ class UserDeletionService
                 $password
             )
         ) {
-            throw new \InvalidArgumentException(
-                'deletion.invalid_password'
-            );
+            // Klucz 'password' kieruje komunikat pod pole hasła.
+            throw new FormValidationException(['password' => 'deletion.invalid_password']);
         }
 
         $userId = $user->getId();

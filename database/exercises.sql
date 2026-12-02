@@ -1,4 +1,5 @@
 -- Initial shared exercise catalog. Can be run again on an existing database.
+-- Dodaje wspólne ćwiczenia startowe i pomija te, które już są w katalogu.
 WITH catalog(name, muscle_group) AS (
     VALUES
         ('Wyciskanie sztangi na ławce płaskiej', 'Klatka piersiowa'),

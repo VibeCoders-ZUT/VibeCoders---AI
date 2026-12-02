@@ -1,0 +1,7 @@
+{# Wspólna stopka z informacją o przeznaczeniu aplikacji i automatycznie ustawianym rokiem. #}
+<footer class="site-footer">
+    <div class="site-shell site-footer-inner">
+        <p><strong>{{ 'footer.disclaimer'|trans }}</strong> {{ 'footer.disclaimer_details'|trans }}</p>
+        <p>{{ 'app.copyright'|trans({'%year%': 'now'|date('Y')}) }}</p>
+    </div>
+</footer>

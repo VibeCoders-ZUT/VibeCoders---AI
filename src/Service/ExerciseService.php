@@ -94,9 +94,7 @@ class ExerciseService
         $name = trim($name);
 
         if ($name === '' || mb_strlen($name) > 255) {
-            throw new \InvalidArgumentException(
-                'exercise.invalid_name'
-            );
+            throw new FormValidationException(['name' => 'exercise.invalid_name']);
         }
 
         if ($muscleGroup !== null) {
@@ -105,9 +103,7 @@ class ExerciseService
             if ($muscleGroup === '') {
                 $muscleGroup = null;
             } elseif (mb_strlen($muscleGroup) > 100) {
-                throw new \InvalidArgumentException(
-                    'exercise.invalid_muscle_group'
-                );
+                throw new FormValidationException(['muscle_group' => 'exercise.invalid_muscle_group']);
             }
         }
 
@@ -118,9 +114,7 @@ class ExerciseService
                 mb_strtolower($existingExercise->getName())
                 === mb_strtolower($name)
             ) {
-                throw new \InvalidArgumentException(
-                    'exercise.duplicate_name'
-                );
+                throw new FormValidationException(['name' => 'exercise.duplicate_name']);
             }
         }
 

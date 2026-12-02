@@ -1,4 +1,5 @@
 # Login and logout use session-backed tokens.
+# Logowanie i wylogowanie korzystają z tokenów CSRF przechowywanych w sesji.
 framework:
     form:
         csrf_protection:

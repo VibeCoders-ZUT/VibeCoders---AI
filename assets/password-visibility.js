@@ -1,3 +1,5 @@
+
+// Przełącza widoczność hasła i aktualizuje etykietę przycisku dla czytnika ekranu.
 for (const toggle of document.querySelectorAll('[data-password-toggle]')) {
     const password = document.getElementById(toggle.getAttribute('aria-controls'));
     toggle.hidden = false;

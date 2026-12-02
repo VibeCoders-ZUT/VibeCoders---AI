@@ -1,12 +1,15 @@
+{# Wyświetla katalog ćwiczeń z wyszukiwaniem, filtrowaniem, wyborem i formularzem dodawania własnego ćwiczenia. dodany calu katalog cwiczen#}
 {% extends 'dashboard/index.html.twig' %}
+
+{% import 'components/_form.html.twig' as ui %}
 
 {% block stylesheets %}
     <link rel="stylesheet" href="{{ asset('styles/exercise-catalog.css') }}">
 {% endblock %}
 
-{% block dashboard_attributes %} inert{% endblock %}
+{% block layout_attributes %} inert{% endblock %}
 
-{% block dashboard_overlay %}
+{% block overlay %}
     <div class="exercise-overlay">
         <dialog class="exercise-picker" open aria-modal="true" aria-labelledby="exercise-title" aria-describedby="exercise-description">
             <header class="exercise-header">
@@ -16,12 +19,10 @@
             <p id="exercise-description">{{ 'exercise.picker_description'|trans }}</p>
 
             {% for message in app.flashes('exercise_created') %}
-                <p class="exercise-status" role="status">{{ message|trans }}</p>
+                {{ ui.notice(message, 'success') }}
             {% endfor %}
             {% if selection %}
-                <p class="exercise-status" id="exercise-selection" role="status">
-                    {{ 'exercise.selected'|trans({'%name%': selection.name}) }}
-                </p>
+                {{ ui.notice('exercise.selected', 'success', {'%name%': selection.name}, 'exercise-selection') }}
             {% endif %}
 
             <form method="get" action="{{ path('app_exercises') }}">
@@ -69,19 +70,21 @@
 
             <section class="exercise-create" aria-labelledby="exercise-add-title">
                 <h3 id="exercise-add-title">{{ 'exercise.add_heading'|trans }}</h3>
-                {% if error %}
-                    <p class="exercise-error" role="alert">{{ error|trans }}</p>
-                {% endif %}
+                {{ ui.notice(error) }}
                 <form method="post" action="{{ path('app_exercises') }}">
                     <div class="exercise-fields">
                         <div>
-                            <label for="exercise-name">{{ 'exercise.name'|trans }} <span aria-hidden="true">*</span></label>
-                            <input type="text" id="exercise-name" name="name" value="{{ name }}" maxlength="255" required>
+                            {{ ui.label('exercise-name', 'exercise.name', required: true) }}
+                            <input type="text" id="exercise-name" name="name" value="{{ name }}" maxlength="255" required
+                                   {{ ui.field_attributes('exercise-name', field_errors.name|default(null)) }}>
+                            {{ ui.field_error('exercise-name', field_errors.name|default(null)) }}
                         </div>
                         <div>
-                            <label for="muscle-group">{{ 'exercise.muscle_group'|trans }}</label>
+                            {{ ui.label('muscle-group', 'exercise.muscle_group') }}
                             <input type="text" id="muscle-group" name="muscle_group" value="{{ muscle_group }}"
-                                   list="exercise-muscle-groups" maxlength="100">
+                                   list="exercise-muscle-groups" maxlength="100"
+                                   {{ ui.field_attributes('muscle-group', field_errors.muscle_group|default(null)) }}>
+                            {{ ui.field_error('muscle-group', field_errors.muscle_group|default(null)) }}
                             <datalist id="exercise-muscle-groups">
                                 {% for category in groups %}
                                     <option value="{{ category }}"></option>
