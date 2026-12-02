@@ -1,44 +1,74 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="{{ app.request.locale }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Wykresix - edycja profilu</title>
+    <title>{{ 'profile.page_title'|trans }}</title>
+    <link rel="stylesheet" href="{{ asset('styles/profile.css') }}">
 </head>
 <body>
-    <main>
-        <h1>Edytuj profil</h1>
+    <div class="profile-page"{% block profile_attributes %}{% endblock %}>
+    <header class="profile-header">
+        <div class="profile-header-inner">
+            <a class="profile-brand" href="{{ path('app_dashboard') }}">{{ 'app.wordmark'|trans }} <span aria-hidden="true">●</span></a>
+            <a class="profile-button" href="{{ path('app_dashboard') }}">{{ 'dashboard.menu'|trans }}</a>
+        </div>
+    </header>
+    <main class="profile-main">
+        <p class="profile-eyebrow">{{ 'profile.account'|trans }}</p>
+        <h1>{{ 'profile.title'|trans }}</h1>
+        <p>{{ 'profile.summary'|trans }}</p>
 
         {% for message in app.flashes('profile_success') %}
-            <p role="status">{{ message }}</p>
+            <p role="status">{{ message|trans }}</p>
         {% endfor %}
 
-        {% if error %}
-            <p role="alert">{{ error }}</p>
+        {% if error is defined and error %}
+            <p role="alert">{{ error|trans }}</p>
         {% endif %}
 
+        <div class="profile-grid">
+        <section class="profile-card">
+        <h2>{{ 'profile.details'|trans }}</h2>
         <form method="post" action="{{ path('app_profile_edit') }}">
             <p>
-                <label for="email">Adres e-mail</label>
+                <label for="email">{{ 'form.email'|trans }}</label>
                 <input type="email" id="email" name="email" value="{{ email }}" autocomplete="username" maxlength="180" required>
             </p>
 
             <p>
-                <label for="current_password">Obecne hasło</label>
+                <label for="current_password">{{ 'profile.current_password'|trans }}</label>
                 <input type="password" id="current_password" name="current_password" autocomplete="current-password" required>
             </p>
 
             <p>
-                <label for="new_password">Nowe hasło (opcjonalnie)</label>
+                <label for="new_password">{{ 'profile.new_password'|trans }}</label>
                 <input type="password" id="new_password" name="new_password" autocomplete="new-password" minlength="8" aria-describedby="password-hint">
-                <small id="password-hint">Co najmniej 8 znaków, w tym litera i cyfra.</small>
+                <small id="password-hint">{{ 'profile.password_hint'|trans }}</small>
             </p>
 
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('edit_profile') }}">
-            <button type="submit">Zapisz zmiany</button>
+            <button class="profile-button" type="submit">{{ 'profile.save'|trans }}</button>
         </form>
-
-        <p><a href="{{ path('app_dashboard') }}">Wróć do panelu</a></p>
+        </section>
+        <div class="profile-side">
+            <section class="profile-card">
+                <h2>{{ 'profile.session'|trans }}</h2>
+                <p>{{ 'profile.session_timeout'|trans }}</p>
+                <form method="post" action="{{ path('app_logout') }}">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                    <button class="profile-button" type="submit">{{ 'profile.sign_out'|trans }}</button>
+                </form>
+            </section>
+            <section class="profile-card">
+                <h2>{{ 'deletion.heading'|trans }}</h2>
+                <p>{{ 'deletion.summary'|trans }}</p>
+                <a class="profile-button profile-delete-link" href="{{ path('app_profile_delete') }}">{{ 'deletion.open'|trans }}</a>
+            </section>
+        </div>
+        </div>
     </main>
+    </div>
+    {% block profile_overlay %}{% endblock %}
 </body>
 </html>

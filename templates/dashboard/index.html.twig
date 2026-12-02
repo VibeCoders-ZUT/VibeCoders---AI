@@ -1,20 +1,24 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="{{ app.request.locale }}">
 <head>
     <meta charset="UTF-8">
-    <title>Wykresix - panel użytkownika</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ 'dashboard.page_title'|trans }}</title>
+    {% block stylesheets %}{% endblock %}
 </head>
 <body>
 
-    <h1>Wykresix</h1>
+    <main{% block dashboard_attributes %}{% endblock %}>
+    <h1>{{ 'app.name'|trans }}</h1>
 
-    <p>Zalogowano jako: {{ app.user.userIdentifier }}</p>
+    <p>{{ 'dashboard.signed_in_as'|trans({'%email%': app.user.userIdentifier}) }}</p>
 
     {% if is_granted('ROLE_ADMIN') %}
-        <p>Uprawnienia administratora</p>
+        <p>{{ 'dashboard.admin'|trans }}</p>
     {% endif %}
 
-    <p><a href="{{ path('app_profile_edit') }}">Edytuj profil</a></p>
+    <p><a href="{{ path('app_profile_edit') }}">{{ 'dashboard.edit_profile'|trans }}</a></p>
+    <p><a href="{{ path('app_exercises') }}">{{ 'exercise.catalog'|trans }}</a></p>
 
     <form method="post" action="{{ path('app_logout') }}">
         <input
@@ -23,8 +27,10 @@
             value="{{ csrf_token('logout') }}"
         >
 
-        <button type="submit">Wyloguj</button>
+        <button type="submit">{{ 'dashboard.logout'|trans }}</button>
     </form>
 
+    </main>
+    {% block dashboard_overlay %}{% endblock %}
 </body>
 </html>

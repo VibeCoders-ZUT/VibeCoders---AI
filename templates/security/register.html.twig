@@ -1,42 +1,118 @@
+{% macro field_error(errors, field) %}
+    {% if errors[field] is defined %}
+        <p id="{{ field }}-error" class="auth-field-error">{{ errors[field]|trans }}</p>
+    {% endif %}
+{% endmacro %}
+
+{% import _self as ui %}
+{% import 'security/_auth_icons.html.twig' as icons %}
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="{{ app.request.locale }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Wykresix - rejestracja</title>
+    <title>{{ 'registration.page_title'|trans }}</title>
+    <link rel="stylesheet" href="{{ asset('styles/auth.css') }}">
+    <script defer src="{{ asset('register.js') }}"></script>
+    <script defer src="{{ asset('password-visibility.js') }}"></script>
 </head>
-<body>
-    <main>
-        <h1>Utwórz konto</h1>
+<body class="auth-page">
+    <header class="auth-header">
+        <div class="auth-shell">
+            <span class="auth-brand">{{ 'app.wordmark'|trans }} <span aria-hidden="true">●</span></span>
+        </div>
+    </header>
 
-        {% if error %}
-            <p role="alert">{{ error }}</p>
-        {% endif %}
+    <main class="auth-main">
+        <section class="auth-card" aria-labelledby="register-title">
+            <p class="auth-eyebrow">{{ 'registration.new_account'|trans }}</p>
+            <h1 id="register-title">{{ 'registration.sign_up'|trans }}</h1>
+            <p class="auth-login">{{ 'registration.has_account'|trans }} <a href="{{ path('app_login') }}">{{ 'login.sign_in'|trans }}</a></p>
 
-        <form method="post" action="{{ path('app_register') }}">
-            <p>
-                <label for="email">Adres e-mail</label>
-                <input type="email" id="email" name="email" value="{{ email }}" autocomplete="email" maxlength="180" required>
-            </p>
+            {% if error %}
+                <p class="auth-alert" role="alert">{{ error|trans }}</p>
+            {% endif %}
 
-            <p>
-                <label for="password">Hasło</label>
-                <input type="password" id="password" name="password" autocomplete="new-password" minlength="8" aria-describedby="password-hint" required>
-                <small id="password-hint">Co najmniej 8 znaków, w tym litera i cyfra.</small>
-            </p>
+            <form method="post" action="{{ path('app_register') }}" id="register-form"
+                  data-rule-passed="{{ 'registration.rule_passed'|trans }}"
+                  data-rule-failed="{{ 'registration.rule_failed'|trans }}"
+                  data-invalid-password="{{ 'registration.invalid_password'|trans }}"
+                  data-password-size="{{ 'registration.password_size'|trans }}"
+                  data-password-mismatch="{{ 'registration.password_mismatch'|trans }}">
+                <div class="auth-field">
+                    <label class="auth-label" for="email">{{ 'form.email'|trans }} <span aria-hidden="true">*</span></label>
+                    <div class="auth-input">
+                        {{ icons.icon('user') }}
+                        <input type="email" id="email" name="email" value="{{ email }}" autocomplete="email" maxlength="180"
+                               placeholder="{{ 'registration.email_example'|trans }}" required
+                               {% if field_errors.email is defined %}aria-invalid="true" aria-describedby="email-error"{% endif %}>
+                    </div>
+                    {{ ui.field_error(field_errors, 'email') }}
+                </div>
 
-            <p>
-                <label>
-                    <input type="checkbox" name="accepted_terms" value="1" {% if accepted_terms %}checked{% endif %} required>
-                    Akceptuję zasady korzystania z aplikacji.
-                </label>
-            </p>
+                <div class="auth-field">
+                    <label class="auth-label" for="password">{{ 'form.password'|trans }} <span aria-hidden="true">*</span></label>
+                    <div class="auth-input">
+                        {{ icons.icon('lock') }}
+                        <input type="password" id="password" name="password" autocomplete="new-password" minlength="8"
+                               pattern="(?=.*\p{L})(?=.*[0-9]).{8,}" placeholder="{{ 'registration.password_min_length'|trans }}" required
+                               aria-describedby="password-hint{% if field_errors.password is defined %} password-error{% endif %}"
+                               {% if field_errors.password is defined %}aria-invalid="true"{% endif %}>
+                        <button class="auth-toggle" type="button" data-password-toggle aria-controls="password"
+                                data-show-label="{{ 'form.show_password'|trans }}" data-hide-label="{{ 'form.hide_password'|trans }}"
+                                aria-label="{{ 'form.show_password'|trans }}" hidden>
+                            {{ icons.icon('eye') }}
+                        </button>
+                    </div>
+                    {{ ui.field_error(field_errors, 'password') }}
+                    <div class="auth-hint" id="password-hint">
+                        <strong>{{ 'registration.password_rules'|trans }}</strong>
+                        <ul>
+                            <li data-rule="length">{{ 'registration.password_min_length'|trans }}</li>
+                            <li data-rule="letter">{{ 'registration.password_letter'|trans }}</li>
+                            <li data-rule="digit">{{ 'registration.password_digit'|trans }}</li>
+                        </ul>
+                    </div>
+                </div>
 
-            <input type="hidden" name="_csrf_token" value="{{ csrf_token('register') }}">
-            <button type="submit">Zarejestruj się</button>
-        </form>
+                <div class="auth-field">
+                    <label class="auth-label" for="password_confirmation">{{ 'form.confirm_password'|trans }} <span aria-hidden="true">*</span></label>
+                    <div class="auth-input">
+                        {{ icons.icon('lock') }}
+                        <input type="password" id="password_confirmation" name="password_confirmation" autocomplete="new-password" required
+                               {% if field_errors.password_confirmation is defined %}aria-invalid="true" aria-describedby="password_confirmation-error"{% endif %}>
+                    </div>
+                    {{ ui.field_error(field_errors, 'password_confirmation') }}
+                </div>
 
-        <p><a href="{{ path('app_login') }}">Przejdź do logowania</a></p>
+                <div class="auth-field auth-consent">
+                    <label>
+                        <input type="checkbox" name="accepted_privacy" value="1" {% if accepted_privacy %}checked{% endif %} required
+                               {% if field_errors.accepted_privacy is defined %}aria-invalid="true" aria-describedby="accepted_privacy-error"{% endif %}>
+                        <span>{{ 'registration.accept_privacy'|trans }} <strong>{{ 'registration.privacy_policy'|trans }}</strong>. <span class="auth-required" aria-hidden="true">*</span></span>
+                    </label>
+                    {{ ui.field_error(field_errors, 'accepted_privacy') }}
+                </div>
+
+                <div class="auth-field auth-consent">
+                    <label>
+                        <input type="checkbox" name="consented_to_measurements" value="1" {% if consented_to_measurements %}checked{% endif %} required
+                               {% if field_errors.consented_to_measurements is defined %}aria-invalid="true" aria-describedby="consented_to_measurements-error"{% endif %}>
+                        <span>{{ 'registration.measurement_consent'|trans }} <span class="auth-required" aria-hidden="true">*</span></span>
+                    </label>
+                    {{ ui.field_error(field_errors, 'consented_to_measurements') }}
+                </div>
+
+                <p class="auth-required-note">{{ 'registration.required_fields'|trans }}</p>
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('register') }}">
+                <button class="auth-submit" type="submit">{{ 'registration.sign_up'|trans }}</button>
+            </form>
+        </section>
     </main>
+
+    <footer class="auth-footer auth-shell">
+        <p><strong>{{ 'footer.disclaimer'|trans }}</strong> {{ 'footer.disclaimer_details'|trans }}</p>
+        <p>{{ 'app.copyright'|trans({'%year%': 'now'|date('Y')}) }}</p>
+    </footer>
 </body>
 </html>

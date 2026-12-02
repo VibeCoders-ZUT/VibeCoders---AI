@@ -228,7 +228,7 @@ class UserDeletionServiceTest extends TestCase
             self::fail('Oczekiwano wyjatku.');
         } catch (\InvalidArgumentException $exception) {
             self::assertSame(
-                'Nieprawidłowe hasło.',
+                'deletion.invalid_password',
                 $exception->getMessage()
             );
         }
@@ -253,7 +253,7 @@ class UserDeletionServiceTest extends TestCase
             self::fail('Oczekiwano wyjatku.');
         } catch (\InvalidArgumentException $exception) {
             self::assertSame(
-                'Musisz potwierdzić usunięcie konta.',
+                'deletion.confirmation_required',
                 $exception->getMessage()
             );
         }

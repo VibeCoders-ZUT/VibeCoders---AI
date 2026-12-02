@@ -2,6 +2,8 @@
 
 namespace App\Controller;
 
+use App\EventSubscriber\LoginLockoutSubscriber;
+use App\Service\RegistrationValidationException;
 use App\Service\UserRegistrationService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -13,15 +15,20 @@ class SecurityController extends AbstractController
 {
     #[Route('/login', name: 'app_login', methods: ['GET', 'POST'])]
     public function login(
-        AuthenticationUtils $authenticationUtils
+        AuthenticationUtils $authenticationUtils,
+        LoginLockoutSubscriber $lockout
     ): Response {
         if ($this->getUser()) {
             return $this->redirectToRoute('app_dashboard');
         }
 
+        $email = $authenticationUtils->getLastUsername();
+        $error = $authenticationUtils->getLastAuthenticationError();
+
         return $this->render('security/login.html.twig', [
-            'last_email' => $authenticationUtils->getLastUsername(),
-            'error' => $authenticationUtils->getLastAuthenticationError(),
+            'last_email' => $email,
+            'error' => $error,
+            'retry_after' => $error ? $lockout->secondsUntilRetry($email) : 0,
         ]);
     }
 
@@ -35,35 +42,43 @@ class SecurityController extends AbstractController
         }
 
         $email = '';
-        $acceptedTerms = false;
+        $acceptedPrivacy = false;
+        $consentedToMeasurements = false;
         $error = null;
+        $fieldErrors = [];
 
         if ($request->isMethod('POST')) {
             $email = $request->request->getString('email');
-            $acceptedTerms = $request->request->getString('accepted_terms') === '1';
+            $acceptedPrivacy = $request->request->getString('accepted_privacy') === '1';
+            $consentedToMeasurements = $request->request->getString('consented_to_measurements') === '1';
 
             if (!$this->isCsrfTokenValid('register', $request->request->getString('_csrf_token'))) {
-                $error = 'Formularz wygasł. Spróbuj ponownie.';
+                $error = 'form.expired';
             } else {
                 try {
                     $registrationService->register(
                         $email,
                         $request->request->getString('password'),
-                        $acceptedTerms
+                        $request->request->getString('password_confirmation'),
+                        $acceptedPrivacy,
+                        $consentedToMeasurements
                     );
 
                     return $this->redirectToRoute('app_login', status: Response::HTTP_SEE_OTHER);
-                } catch (\InvalidArgumentException $exception) {
-                    $error = $exception->getMessage();
+                } catch (RegistrationValidationException $exception) {
+                    $fieldErrors = $exception->errors;
+                    $error = 'form.invalid_fields';
                 }
             }
         }
 
         return $this->render('security/register.html.twig', [
             'email' => $email,
-            'accepted_terms' => $acceptedTerms,
+            'accepted_privacy' => $acceptedPrivacy,
+            'consented_to_measurements' => $consentedToMeasurements,
             'error' => $error,
-        ]);
+            'field_errors' => $fieldErrors,
+        ], $error ? new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY) : null);
     }
 
     #[Route('/logout', name: 'app_logout', methods: ['POST'])]

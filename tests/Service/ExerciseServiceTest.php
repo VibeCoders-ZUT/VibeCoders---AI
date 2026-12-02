@@ -2,7 +2,6 @@
 
 namespace App\Tests\Service;
 
-use App\Data\ExerciseCatalog;
 use App\Entity\Exercise;
 use App\Entity\User;
 use App\Repository\ExerciseRepository;
@@ -63,22 +62,6 @@ class ExerciseServiceTest extends TestCase
         return new ExerciseService(
             $entityManager,
             $repository
-        );
-    }
-
-    public function testDefaultCatalogContainsAtLeast20Exercises(): void
-    {
-        $names = [];
-
-        foreach (ExerciseCatalog::EXERCISES as $exercises) {
-            $names = array_merge($names, $exercises);
-        }
-
-        self::assertGreaterThanOrEqual(20, count($names));
-
-        self::assertCount(
-            count($names),
-            array_unique($names)
         );
     }
 

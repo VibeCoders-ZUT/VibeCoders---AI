@@ -46,6 +46,8 @@ class UserRegistrationServiceTest extends TestCase
         $user = $service->register(
             'USER@example.com',
             'Password123',
+            'Password123',
+            true,
             true
         );
 
@@ -79,6 +81,8 @@ class UserRegistrationServiceTest extends TestCase
         $this->createService()->register(
             'invalid-email',
             'Password123',
+            'Password123',
+            true,
             true
         );
     }
@@ -92,6 +96,8 @@ class UserRegistrationServiceTest extends TestCase
         $this->createService()->register(
             'user@example.com',
             'Abc1',
+            'Abc1',
+            true,
             true
         );
     }
@@ -105,6 +111,8 @@ class UserRegistrationServiceTest extends TestCase
         $this->createService()->register(
             'user@example.com',
             'Password',
+            'Password',
+            true,
             true
         );
     }
@@ -118,6 +126,8 @@ class UserRegistrationServiceTest extends TestCase
         $this->createService()->register(
             'user@example.com',
             '123456789',
+            '123456789',
+            true,
             true
         );
     }
@@ -131,7 +141,9 @@ class UserRegistrationServiceTest extends TestCase
         $this->createService()->register(
             'user@example.com',
             'Password123',
-            false
+            'Password123',
+            false,
+            true
         );
     }
 
@@ -147,6 +159,8 @@ class UserRegistrationServiceTest extends TestCase
         $this->createService($existingUser)->register(
             'user@example.com',
             'Password123',
+            'Password123',
+            true,
             true
         );
     }
