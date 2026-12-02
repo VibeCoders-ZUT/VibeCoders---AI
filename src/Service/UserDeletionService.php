@@ -22,7 +22,7 @@ class UserDeletionService
     ): void {
         if (!$confirmed) {
             throw new \InvalidArgumentException(
-                'Musisz potwierdzić usunięcie konta.'
+                'deletion.confirmation_required'
             );
         }
 
@@ -33,7 +33,7 @@ class UserDeletionService
             )
         ) {
             throw new \InvalidArgumentException(
-                'Nieprawidłowe hasło.'
+                'deletion.invalid_password'
             );
         }
 
@@ -41,7 +41,7 @@ class UserDeletionService
 
         if ($userId === null) {
             throw new \InvalidArgumentException(
-                'Użytkownik nie istnieje.'
+                'form.unknown_user'
             );
         }
 
@@ -71,7 +71,7 @@ class UserDeletionService
 
                 if ($deleted !== 1) {
                     throw new \RuntimeException(
-                        'Nie udało się usunąć konta.'
+                        'deletion.failed'
                     );
                 }
             }

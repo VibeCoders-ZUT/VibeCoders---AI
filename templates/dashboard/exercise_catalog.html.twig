@@ -1,0 +1,101 @@
+{% extends 'dashboard/index.html.twig' %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/exercise-catalog.css') }}">
+{% endblock %}
+
+{% block dashboard_attributes %} inert{% endblock %}
+
+{% block dashboard_overlay %}
+    <div class="exercise-overlay">
+        <dialog class="exercise-picker" open aria-modal="true" aria-labelledby="exercise-title" aria-describedby="exercise-description">
+            <header class="exercise-header">
+                <h2 id="exercise-title">{{ 'exercise.picker_title'|trans }}</h2>
+                <a class="exercise-button exercise-close" href="{{ path('app_dashboard') }}" aria-label="{{ 'form.close'|trans }}">×</a>
+            </header>
+            <p id="exercise-description">{{ 'exercise.picker_description'|trans }}</p>
+
+            {% for message in app.flashes('exercise_created') %}
+                <p class="exercise-status" role="status">{{ message|trans }}</p>
+            {% endfor %}
+            {% if selection %}
+                <p class="exercise-status" id="exercise-selection" role="status">
+                    {{ 'exercise.selected'|trans({'%name%': selection.name}) }}
+                </p>
+            {% endif %}
+
+            <form method="get" action="{{ path('app_exercises') }}">
+                <label for="exercise-search">{{ 'exercise.search'|trans }}</label>
+                <div class="exercise-search">
+                    <input type="search" id="exercise-search" name="q" value="{{ search }}"
+                           placeholder="{{ 'exercise.search_example'|trans }}">
+                    {% if group != '' %}
+                        <input type="hidden" name="group" value="{{ group }}">
+                    {% endif %}
+                    <button class="exercise-button" type="submit">{{ 'exercise.search_action'|trans }}</button>
+                </div>
+            </form>
+
+            <nav class="exercise-filters" aria-label="{{ 'exercise.groups'|trans }}">
+                <a class="exercise-button" href="{{ path('app_exercises', {q: search}) }}"
+                   {% if group == '' %}aria-current="true"{% endif %}>{{ 'exercise.all'|trans }}</a>
+                {% for category in groups %}
+                    <a class="exercise-button" href="{{ path('app_exercises', {q: search, group: category}) }}"
+                       {% if group == category %}aria-current="true"{% endif %}>{{ category }}</a>
+                {% endfor %}
+            </nav>
+
+            <ul class="exercise-list">
+                {% for exercise in exercises %}
+                    <li class="exercise-row">
+                        <span class="exercise-initial" aria-hidden="true">{{ exercise.name|first|upper }}</span>
+                        <div class="exercise-row-text">
+                            <strong>{{ exercise.name }}</strong>
+                            {% if exercise.muscleGroup %}
+                                <small>{{ exercise.muscleGroup }}</small>
+                            {% endif %}
+                        </div>
+                        <a class="exercise-button exercise-select"
+                           href="{{ path('app_exercises', {q: search, group: group, exercise: exercise.id, _fragment: 'exercise-selection'}) }}"
+                           aria-label="{{ 'exercise.select'|trans }}: {{ exercise.name }}"
+                           {% if selection and selection.id == exercise.id %}aria-current="true"{% endif %}>
+                            {{ 'exercise.select'|trans }}
+                        </a>
+                    </li>
+                {% else %}
+                    <li class="exercise-empty">{{ 'exercise.empty'|trans }}</li>
+                {% endfor %}
+            </ul>
+
+            <section class="exercise-create" aria-labelledby="exercise-add-title">
+                <h3 id="exercise-add-title">{{ 'exercise.add_heading'|trans }}</h3>
+                {% if error %}
+                    <p class="exercise-error" role="alert">{{ error|trans }}</p>
+                {% endif %}
+                <form method="post" action="{{ path('app_exercises') }}">
+                    <div class="exercise-fields">
+                        <div>
+                            <label for="exercise-name">{{ 'exercise.name'|trans }} <span aria-hidden="true">*</span></label>
+                            <input type="text" id="exercise-name" name="name" value="{{ name }}" maxlength="255" required>
+                        </div>
+                        <div>
+                            <label for="muscle-group">{{ 'exercise.muscle_group'|trans }}</label>
+                            <input type="text" id="muscle-group" name="muscle_group" value="{{ muscle_group }}"
+                                   list="exercise-muscle-groups" maxlength="100">
+                            <datalist id="exercise-muscle-groups">
+                                {% for category in groups %}
+                                    <option value="{{ category }}"></option>
+                                {% endfor %}
+                            </datalist>
+                        </div>
+                    </div>
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('create_exercise') }}">
+                    <div class="exercise-actions">
+                        <a class="exercise-button" href="{{ path('app_dashboard') }}">{{ 'form.cancel'|trans }}</a>
+                        <button class="exercise-button exercise-primary" type="submit">{{ 'exercise.create'|trans }}</button>
+                    </div>
+                </form>
+            </section>
+        </dialog>
+    </div>
+{% endblock %}

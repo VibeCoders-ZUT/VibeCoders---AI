@@ -23,7 +23,7 @@ class ExerciseService
     ): array {
         if ($user->getId() === null) {
             throw new \InvalidArgumentException(
-                'Użytkownik nie istnieje.'
+                'form.unknown_user'
             );
         }
 
@@ -87,7 +87,7 @@ class ExerciseService
     ): Exercise {
         if ($user->getId() === null) {
             throw new \InvalidArgumentException(
-                'Użytkownik nie istnieje.'
+                'form.unknown_user'
             );
         }
 
@@ -95,7 +95,7 @@ class ExerciseService
 
         if ($name === '' || mb_strlen($name) > 255) {
             throw new \InvalidArgumentException(
-                'Nazwa ćwiczenia musi mieć od 1 do 255 znaków.'
+                'exercise.invalid_name'
             );
         }
 
@@ -106,7 +106,7 @@ class ExerciseService
                 $muscleGroup = null;
             } elseif (mb_strlen($muscleGroup) > 100) {
                 throw new \InvalidArgumentException(
-                    'Nazwa grupy mięśniowej jest za długa.'
+                    'exercise.invalid_muscle_group'
                 );
             }
         }
@@ -119,7 +119,7 @@ class ExerciseService
                 === mb_strtolower($name)
             ) {
                 throw new \InvalidArgumentException(
-                    'Ćwiczenie o tej nazwie już istnieje.'
+                    'exercise.duplicate_name'
                 );
             }
         }

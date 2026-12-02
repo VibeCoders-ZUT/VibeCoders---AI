@@ -1,0 +1,200 @@
+body {
+    margin: 0;
+    background: #f5f5f5;
+    color: #141414;
+    font: 16px/1.5 Inter, system-ui, sans-serif;
+}
+
+.profile-page *, .delete-overlay * { box-sizing: border-box; }
+
+.profile-header { background: #fff; border-bottom: 1px solid #e8e8e8; }
+
+.profile-header-inner, .profile-main {
+    max-width: 1200px;
+    margin-inline: auto;
+    padding-inline: 24px;
+}
+
+.profile-header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 68px;
+}
+
+.profile-brand {
+    color: inherit;
+    font-weight: 800;
+    letter-spacing: .18em;
+    text-decoration: none;
+}
+
+.profile-main { padding-block: 32px 64px; }
+
+.profile-eyebrow {
+    margin: 0;
+    text-transform: uppercase;
+    letter-spacing: .18em;
+    font-size: .8125rem;
+}
+
+.profile-main h1 {
+    margin: 4px 0 0;
+    font-size: clamp(2rem, 5vw, 2.75rem);
+    line-height: 1.15;
+    letter-spacing: -.04em;
+}
+
+.profile-main h1 + p, .profile-card p { color: #454545; }
+
+.profile-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 16px;
+    margin-top: 24px;
+    align-items: start;
+}
+
+.profile-side { display: grid; gap: 16px; }
+
+.profile-card {
+    padding: 24px;
+    border: 1px solid #e7e7e7;
+    border-radius: 20px;
+    background: #fff;
+}
+
+.profile-card h2, .delete-dialog h2 {
+    margin: 0;
+    font-size: 1.3125rem;
+    line-height: 1.3;
+    letter-spacing: -.025em;
+}
+
+.profile-card label { display: block; font-weight: 600; }
+
+.profile-card input:not([type="hidden"]) {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 1px solid #c9c9c9;
+    border-radius: 12px;
+    font: inherit;
+}
+
+.profile-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 20px;
+    border: 1px solid #c9c9c9;
+    border-radius: 999px;
+    background: #fff;
+    color: #141414;
+    cursor: pointer;
+    font: 600 .9375rem/1.3 Inter, system-ui, sans-serif;
+    text-align: center;
+    text-decoration: none;
+}
+
+.profile-delete-link { color: #a42f22; }
+.profile-side .profile-button { width: 100%; }
+
+body:has(.delete-overlay) { overflow: hidden; }
+
+.delete-overlay {
+    position: fixed;
+    inset: 0;
+    overflow: auto;
+    padding: min(96px, 13svh) 12px 24px;
+    background: rgb(0 0 0 / 46%);
+}
+
+.delete-dialog {
+    position: relative;
+    width: min(100%, 520px);
+    margin: 0 auto;
+    padding: 28px;
+    border: 0;
+    border-radius: 24px;
+    background: #fff;
+    color: #141414;
+    box-shadow: 0 16px 40px rgb(0 0 0 / 14%);
+}
+
+.delete-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 16px;
+}
+
+.delete-icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 16px;
+    background: #faf0ee;
+    color: #a42f22;
+}
+
+.delete-overlay svg { width: 20px; height: 20px; flex: none; }
+
+.delete-close {
+    width: 44px;
+    padding: 0;
+    border-color: #e4e4e4;
+    border-radius: 12px;
+    font-size: 24px;
+    font-weight: 400;
+}
+
+#delete-description { margin: 16px 0; color: #383838; }
+.delete-error, .delete-password-label span { color: #a42f22; }
+.delete-error { margin: 0 0 12px; }
+.delete-password-label { font-size: .9375rem; font-weight: 600; }
+
+.delete-password { position: relative; margin-top: 6px; }
+.delete-password svg { position: absolute; top: 14px; left: 15px; color: #565656; pointer-events: none; }
+
+.delete-password input {
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 14px 10px 46px;
+    border: 1px solid #c9c9c9;
+    border-radius: 12px;
+    font: inherit;
+}
+
+.delete-confirmation {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-block: 24px 28px;
+    font-size: .9375rem;
+    cursor: pointer;
+}
+
+.delete-confirmation input {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+    accent-color: #141414;
+}
+
+.delete-actions { display: flex; justify-content: flex-end; gap: 12px; }
+.delete-submit { background: #a42f22; border-color: #a42f22; color: #fff; }
+.delete-submit:hover { background: #8b281c; }
+
+@media (max-width: 767px) {
+    .profile-header-inner, .profile-main { padding-inline: 16px; }
+    .profile-grid { grid-template-columns: minmax(0, 1fr); }
+    .profile-card { padding: 20px; }
+    .delete-overlay { padding-top: min(72px, 10svh); }
+    .delete-dialog { padding: 22px; }
+    .delete-actions { flex-direction: column-reverse; }
+}

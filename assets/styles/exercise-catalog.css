@@ -1,0 +1,155 @@
+body:has(.exercise-overlay) { overflow: hidden; }
+
+.exercise-overlay {
+    position: fixed;
+    inset: 0;
+    overflow: auto;
+    padding: min(96px, 13svh) 12px 24px;
+    background: rgb(0 0 0 / 46%);
+}
+
+.exercise-picker {
+    position: relative;
+    box-sizing: border-box;
+    width: min(100%, 640px);
+    margin: 0 auto;
+    padding: 28px;
+    border: 0;
+    border-radius: 24px;
+    background: #fff;
+    color: #141414;
+    box-shadow: 0 16px 40px rgb(0 0 0 / 14%);
+    font: 16px/1.5 Inter, system-ui, sans-serif;
+}
+
+.exercise-picker * { box-sizing: border-box; }
+
+.exercise-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.exercise-header h2, .exercise-create h3 {
+    margin: 0;
+    line-height: 1.3;
+    letter-spacing: -.025em;
+}
+
+.exercise-header h2 { font-size: 1.3125rem; }
+.exercise-create h3 { margin-bottom: 12px; font-size: 1.0625rem; }
+
+#exercise-description { margin: 16px 0; color: #454545; }
+
+.exercise-picker label {
+    display: block;
+    margin-bottom: 5px;
+    font-size: .875rem;
+    font-weight: 650;
+}
+
+.exercise-picker label span { color: #a42f22; }
+
+.exercise-picker input:not([type="hidden"]) {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding: 10px 12px;
+    border: 1px solid #c9c9c9;
+    border-radius: 12px;
+    background: #fff;
+    color: #141414;
+    font: inherit;
+}
+
+.exercise-picker input:focus-visible { outline: 2px solid #6c64ba; outline-offset: -1px; }
+.exercise-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+
+.exercise-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px 16px;
+    border: 1px solid #d3d3d3;
+    border-radius: 999px;
+    background: #fff;
+    color: #141414;
+    font: 600 .875rem/1.3 Inter, system-ui, sans-serif;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.exercise-button:hover { background: #f3f3f3; }
+.exercise-primary, .exercise-button[aria-current="true"] { border-color: #141414; background: #141414; color: #fff; }
+.exercise-primary:hover, .exercise-button[aria-current="true"]:hover { background: #303030; }
+
+.exercise-close {
+    flex: none;
+    width: 44px;
+    padding: 0;
+    border-color: #e4e4e4;
+    border-radius: 12px;
+    font-size: 24px;
+    font-weight: 400;
+}
+
+.exercise-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 16px; }
+
+.exercise-list {
+    max-height: 430px;
+    overflow: auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.exercise-row {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    min-height: 72px;
+    padding-block: 10px;
+    border-bottom: 1px solid #e8e8e8;
+}
+
+.exercise-initial {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: #eee;
+    font-weight: 650;
+}
+
+.exercise-row-text, .exercise-status { overflow-wrap: anywhere; }
+.exercise-row small { display: block; color: #555; }
+.exercise-empty { padding-block: 12px; color: #555; }
+.exercise-create { margin-top: 20px; }
+
+.exercise-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.exercise-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.exercise-status, .exercise-error { padding: 8px 12px; border-radius: 10px; font-size: .875rem; }
+.exercise-status { background: #edf7ee; color: #245832; }
+.exercise-error { background: #fff4f1; color: #a42f22; }
+
+@media (max-width: 767px) {
+    .exercise-overlay { padding-top: min(72px, 10svh); }
+    .exercise-picker { padding: 20px 16px; border-radius: 18px; }
+    .exercise-filters { flex-wrap: nowrap; overflow-x: auto; padding: 2px; }
+    .exercise-filters a { flex: none; }
+    .exercise-row { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 8px; }
+    .exercise-initial { width: 40px; height: 40px; }
+    .exercise-select { padding-inline: 10px; }
+    .exercise-fields { grid-template-columns: minmax(0, 1fr); }
+    .exercise-actions { flex-direction: column-reverse; }
+}

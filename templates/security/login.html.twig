@@ -1,47 +1,78 @@
+{% import 'security/_auth_icons.html.twig' as icons %}
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="{{ app.request.locale }}">
 <head>
     <meta charset="UTF-8">
-    <title>Wykresix - logowanie</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ 'login.page_title'|trans }}</title>
+    <link rel="stylesheet" href="{{ asset('styles/auth.css') }}">
+    <script defer src="{{ asset('password-visibility.js') }}"></script>
+    <script defer src="{{ asset('login.js') }}"></script>
 </head>
-<body>
+<body class="auth-page">
+    <header class="auth-header">
+        <div class="auth-shell">
+            <span class="auth-brand">{{ 'app.wordmark'|trans }} <span aria-hidden="true">●</span></span>
+        </div>
+    </header>
 
-    <h1>Logowanie</h1>
+    <main class="auth-main auth-login-main">
+        <section class="auth-card" aria-labelledby="login-title">
+            <p class="auth-eyebrow">{{ 'login.welcome'|trans }}</p>
+            <h1 id="login-title">{{ 'login.sign_in'|trans }}</h1>
+            <p class="auth-login">{{ 'login.no_account'|trans }} <a href="{{ path('app_register') }}">{{ 'login.sign_up'|trans }}</a></p>
 
-    {% if error %}
-        <p>Nie można się zalogować. Sprawdź dane lub spróbuj później.</p>
-    {% endif %}
+            {% for message in app.flashes('account_deleted') %}
+                <p class="auth-notice" role="status">{{ message|trans }}</p>
+            {% endfor %}
 
-    <form method="post" action="{{ path('app_login') }}">
+            {% if retry_after > 0 %}
+                <div class="auth-alert auth-lockout" role="alert">
+                    <strong>{{ 'login.locked'|trans }}</strong>
+                    <p>{{ 'login.retry'|trans }} <span id="login-countdown">{{ '%d:%02d'|format(retry_after // 60, retry_after % 60) }}</span>.</p>
+                    <noscript><a href="{{ path('app_login') }}">{{ 'login.refresh'|trans }}</a></noscript>
+                </div>
+            {% elseif error %}
+                <div class="auth-alert" role="alert">
+                    <strong>{{ 'login.invalid_credentials'|trans }}</strong>
+                    <p>{{ 'login.retry_hint'|trans }}</p>
+                </div>
+            {% endif %}
 
-        <label for="email">Adres e-mail</label>
-        <input
-            type="email"
-            id="email"
-            name="email"
-            value="{{ last_email }}"
-            required
-        >
+            <form method="post" action="{{ path('app_login') }}">
+                <div class="auth-field">
+                    <label class="auth-label" for="email">{{ 'form.email'|trans }} <span aria-hidden="true">*</span></label>
+                    <div class="auth-input">
+                        {{ icons.icon('user') }}
+                        <input type="email" id="email" name="email" value="{{ last_email }}" autocomplete="username" required>
+                    </div>
+                </div>
 
-        <label for="password">Hasło</label>
-        <input
-            type="password"
-            id="password"
-            name="password"
-            required
-        >
+                <div class="auth-field">
+                    <label class="auth-label" for="password">{{ 'form.password'|trans }} <span aria-hidden="true">*</span></label>
+                    <div class="auth-input">
+                        {{ icons.icon('lock') }}
+                        <input type="password" id="password" name="password" autocomplete="current-password"
+                               aria-describedby="login-attempts-hint" required>
+                        <button class="auth-toggle" type="button" data-password-toggle aria-controls="password"
+                                data-show-label="{{ 'form.show_password'|trans }}" data-hide-label="{{ 'form.hide_password'|trans }}"
+                                aria-label="{{ 'form.show_password'|trans }}" hidden>
+                            {{ icons.icon('eye') }}
+                        </button>
+                    </div>
+                    <p class="auth-attempts-hint" id="login-attempts-hint">{{ 'login.attempts_hint'|trans }}</p>
+                </div>
 
-        <input
-            type="hidden"
-            name="_csrf_token"
-            value="{{ csrf_token('authenticate') }}"
-        >
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+                <button class="auth-submit" id="login-submit" type="submit"
+                        {% if retry_after > 0 %}disabled data-retry-after="{{ retry_after }}"{% endif %}>{{ 'login.sign_in'|trans }}</button>
+            </form>
+        </section>
+    </main>
 
-        <button type="submit">Zaloguj</button>
-
-    </form>
-
-    <p><a href="{{ path('app_register') }}">Utwórz konto</a></p>
-
+    <footer class="auth-footer auth-shell">
+        <p><strong>{{ 'footer.disclaimer'|trans }}</strong> {{ 'footer.disclaimer_details'|trans }}</p>
+        <p>{{ 'app.copyright'|trans({'%year%': 'now'|date('Y')}) }}</p>
+    </footer>
 </body>
 </html>

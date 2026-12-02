@@ -20,17 +20,18 @@ class UserRegistrationService
     public function register(
         string $email,
         string $password,
-        bool $acceptedTerms
+        string $passwordConfirmation,
+        bool $acceptedPrivacy,
+        bool $consentedToMeasurements
     ): User {
         $email = strtolower(trim($email));
+        $errors = [];
 
         if (
             !filter_var($email, FILTER_VALIDATE_EMAIL)
             || strlen($email) > 180
         ) {
-            throw new \InvalidArgumentException(
-                'Nieprawidłowy adres e-mail.'
-            );
+            $errors['email'] = 'registration.invalid_email';
         }
 
         if (
@@ -39,22 +40,29 @@ class UserRegistrationService
             || !preg_match('/\p{L}/u', $password)
             || !preg_match('/[0-9]/', $password)
         ) {
-            throw new \InvalidArgumentException(
-                'Hasło musi zawierać minimum 8 znaków, literę i cyfrę '
-                . 'oraz nie może przekraczać 72 bajtów.'
-            );
+            $errors['password'] = 'registration.password_requirements';
         }
 
-        if (!$acceptedTerms) {
-            throw new \InvalidArgumentException(
-                'Musisz zaakceptować wymagane zasady.'
-            );
+        if ($passwordConfirmation === '' || $passwordConfirmation !== $password) {
+            $errors['password_confirmation'] = 'registration.password_mismatch';
+        }
+
+        if (!$acceptedPrivacy) {
+            $errors['accepted_privacy'] = 'registration.privacy_required';
+        }
+
+        if (!$consentedToMeasurements) {
+            $errors['consented_to_measurements'] = 'registration.consent_required';
+        }
+
+        if ($errors !== []) {
+            throw new RegistrationValidationException($errors);
         }
 
         if ($this->userRepository->findOneBy(['email' => $email])) {
-            throw new \InvalidArgumentException(
-                'Nie można utworzyć konta z podanym adresem e-mail.'
-            );
+            throw new RegistrationValidationException([
+                'email' => 'registration.email_unavailable',
+            ]);
         }
 
         $user = new User();
@@ -69,9 +77,8 @@ class UserRegistrationService
             $this->entityManager->persist($user);
             $this->entityManager->flush();
         } catch (UniqueConstraintViolationException $exception) {
-            throw new \InvalidArgumentException(
-                'Nie można utworzyć konta z podanym adresem e-mail.',
-                0,
+            throw new RegistrationValidationException(
+                ['email' => 'registration.email_unavailable'],
                 $exception
             );
         }

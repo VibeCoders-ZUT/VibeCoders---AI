@@ -30,7 +30,7 @@ class UserProfileService
             )
         ) {
             throw new \InvalidArgumentException(
-                'Nieprawidłowe obecne hasło.'
+                'profile.invalid_current_password'
             );
         }
 
@@ -41,7 +41,7 @@ class UserProfileService
             || strlen($email) > 180
         ) {
             throw new \InvalidArgumentException(
-                'Nieprawidłowy adres e-mail.'
+                'form.invalid_email'
             );
         }
 
@@ -54,7 +54,7 @@ class UserProfileService
             && $existingUser->getId() !== $user->getId()
         ) {
             throw new \InvalidArgumentException(
-                'Nie można użyć podanego adresu e-mail.'
+                'profile.email_unavailable'
             );
         }
 
@@ -66,7 +66,7 @@ class UserProfileService
                 || !preg_match('/[0-9]/', $newPassword)
             ) {
                 throw new \InvalidArgumentException(
-                    'Nowe hasło nie spełnia wymagań bezpieczeństwa.'
+                    'profile.invalid_new_password'
                 );
             }
 
@@ -84,7 +84,7 @@ class UserProfileService
             $this->entityManager->flush();
         } catch (UniqueConstraintViolationException $exception) {
             throw new \InvalidArgumentException(
-                'Nie można użyć podanego adresu e-mail.',
+                'profile.email_unavailable',
                 0,
                 $exception
             );
