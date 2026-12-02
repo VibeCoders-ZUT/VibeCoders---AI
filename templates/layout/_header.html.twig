@@ -1,0 +1,16 @@
+{% import 'layout/_nav_icons.html.twig' as icons %}
+{# Wspólny nagłówek. Po zalogowaniu pokazuje menu poziome na komputerze i rozwijane na telefonie. #}
+<header class="site-header">
+    <div class="site-shell site-header-inner">
+        {% if app.user %}
+            <a class="site-brand" href="{{ path('app_dashboard') }}">{{ 'app.wordmark'|trans }} <span aria-hidden="true">●</span></a>
+            {% include 'layout/_navigation.html.twig' with {nav_class: 'site-nav-desktop'} %}
+            <details class="site-menu-mobile">
+                <summary aria-label="{{ 'navigation.toggle'|trans }}">{{ icons.icon('menu') }}</summary>
+                {% include 'layout/_navigation.html.twig' with {nav_class: 'site-nav-mobile'} %}
+            </details>
+        {% else %}
+            <span class="site-brand">{{ 'app.wordmark'|trans }} <span aria-hidden="true">●</span></span>
+        {% endif %}
+    </div>
+</header>

@@ -29,9 +29,7 @@ class UserProfileService
                 $currentPassword
             )
         ) {
-            throw new \InvalidArgumentException(
-                'profile.invalid_current_password'
-            );
+            throw new FormValidationException(['current_password' => 'profile.invalid_current_password']);
         }
 
         $email = strtolower(trim($email));
@@ -40,9 +38,7 @@ class UserProfileService
             !filter_var($email, FILTER_VALIDATE_EMAIL)
             || strlen($email) > 180
         ) {
-            throw new \InvalidArgumentException(
-                'form.invalid_email'
-            );
+            throw new FormValidationException(['email' => 'form.invalid_email']);
         }
 
         $existingUser = $this->userRepository->findOneBy([
@@ -53,9 +49,7 @@ class UserProfileService
             $existingUser !== null
             && $existingUser->getId() !== $user->getId()
         ) {
-            throw new \InvalidArgumentException(
-                'profile.email_unavailable'
-            );
+            throw new FormValidationException(['email' => 'profile.email_unavailable']);
         }
 
         if ($newPassword !== null && $newPassword !== '') {
@@ -65,9 +59,7 @@ class UserProfileService
                 || !preg_match('/\p{L}/u', $newPassword)
                 || !preg_match('/[0-9]/', $newPassword)
             ) {
-                throw new \InvalidArgumentException(
-                    'profile.invalid_new_password'
-                );
+                throw new FormValidationException(['new_password' => 'profile.invalid_new_password']);
             }
 
             $user->setPassword(
@@ -83,11 +75,7 @@ class UserProfileService
         try {
             $this->entityManager->flush();
         } catch (UniqueConstraintViolationException $exception) {
-            throw new \InvalidArgumentException(
-                'profile.email_unavailable',
-                0,
-                $exception
-            );
+            throw new FormValidationException(['email' => 'profile.email_unavailable'], $exception);
         }
 
         return $user;

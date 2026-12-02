@@ -1,0 +1,28 @@
+{# Pokazuje komunikat o wyniku operacji. Czytnik ekranu odczytuje błąd jako alert, a sukces jako informację o stanie. #}
+{% macro notice(message, variant = 'error', parameters = {}, id = null) %}
+    {% if message %}
+        <p class="ui-notice ui-notice--{{ variant }}" role="{{ variant == 'error' ? 'alert' : 'status' }}"
+           {% if id %}id="{{ id }}"{% endif %}>{{ message|trans(parameters) }}</p>
+    {% endif %}
+{% endmacro %}
+{# Łączy etykietę z polem przez jego ID. W razie potrzeby dodaje jednostkę lub gwiazdkę pola wymaganego. #}
+{% macro label(id, message, required = false, unit = null, class = null) %}
+    <label for="{{ id }}"{% if class %} class="{{ class }}"{% endif %}>
+        {{ message|trans }}{% if unit %} ({{ unit }}){% endif %}
+        {% if required %}<span class="ui-required" aria-hidden="true">*</span>{% endif %}
+    </label>
+{% endmacro %}
+
+{# Ustawia atrybuty dla pola formularza, w tym błąd i podpowiedź. #}
+{% macro field_attributes(id, message = null, hint = null) %}
+    {% if message %}aria-invalid="true"{% endif %}
+    {% if message or hint %}
+        aria-describedby="{{ [hint, message ? id ~ '-error' : null]|filter(value => value)|join(' ') }}"
+    {% endif %}
+{% endmacro %}
+{# Wyświetla przetłumaczony błąd pod polem. Identyfikator z końcówką -error pozwala powiązać komunikat z polem. #}
+{% macro field_error(id, message = null) %}
+    {% if message %}
+        <p class="ui-field-error" id="{{ id }}-error">{{ message|trans }}</p>
+    {% endif %}
+{% endmacro %}

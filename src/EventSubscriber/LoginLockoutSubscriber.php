@@ -1,5 +1,6 @@
 <?php
-
+// Po pięciu nieudanych próbach blokuje logowanie na dany adres przez pięć minut.
+// Udane logowanie zeruje licznik prób.
 namespace App\EventSubscriber;
 
 use Psr\Cache\CacheItemPoolInterface;

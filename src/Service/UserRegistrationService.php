@@ -25,6 +25,7 @@ class UserRegistrationService
         bool $consentedToMeasurements
     ): User {
         $email = strtolower(trim($email));
+        // Zbiera błędy według nazw pól, żeby formularz mógł pokazać je jednocześnie.
         $errors = [];
 
         if (
@@ -42,11 +43,11 @@ class UserRegistrationService
         ) {
             $errors['password'] = 'registration.password_requirements';
         }
-
+        // Przypisuje błąd do pola „Powtórz hasło”, jeśli jest puste lub oba hasła się różnią.
         if ($passwordConfirmation === '' || $passwordConfirmation !== $password) {
             $errors['password_confirmation'] = 'registration.password_mismatch';
         }
-
+        // Sprawdza obie zgody osobno, żeby każda mogła dostać własny komunikat pod checkboxem.
         if (!$acceptedPrivacy) {
             $errors['accepted_privacy'] = 'registration.privacy_required';
         }
@@ -54,13 +55,13 @@ class UserRegistrationService
         if (!$consentedToMeasurements) {
             $errors['consented_to_measurements'] = 'registration.consent_required';
         }
-
+// Przerywa rejestrację przed zapisem konta i przekazuje kontrolerowi wszystkie błędy.
         if ($errors !== []) {
-            throw new RegistrationValidationException($errors);
+            throw new FormValidationException($errors);
         }
 
         if ($this->userRepository->findOneBy(['email' => $email])) {
-            throw new RegistrationValidationException([
+            throw new FormValidationException([
                 'email' => 'registration.email_unavailable',
             ]);
         }
@@ -77,7 +78,7 @@ class UserRegistrationService
             $this->entityManager->persist($user);
             $this->entityManager->flush();
         } catch (UniqueConstraintViolationException $exception) {
-            throw new RegistrationValidationException(
+            throw new FormValidationException(
                 ['email' => 'registration.email_unavailable'],
                 $exception
             );

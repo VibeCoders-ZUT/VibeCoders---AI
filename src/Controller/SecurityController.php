@@ -3,7 +3,7 @@
 namespace App\Controller;
 
 use App\EventSubscriber\LoginLockoutSubscriber;
-use App\Service\RegistrationValidationException;
+use App\Service\FormValidationException;
 use App\Service\UserRegistrationService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -24,7 +24,7 @@ class SecurityController extends AbstractController
 
         $email = $authenticationUtils->getLastUsername();
         $error = $authenticationUtils->getLastAuthenticationError();
-
+        // Po błędnej próbie przekazuje do widoku czas pozostały do końca blokady.
         return $this->render('security/login.html.twig', [
             'last_email' => $email,
             'error' => $error,
@@ -49,6 +49,7 @@ class SecurityController extends AbstractController
 
         if ($request->isMethod('POST')) {
             $email = $request->request->getString('email');
+            // Odczytuje dwa osobne checkboxy. Zaznaczone pole przesyła wartość '1'.
             $acceptedPrivacy = $request->request->getString('accepted_privacy') === '1';
             $consentedToMeasurements = $request->request->getString('consented_to_measurements') === '1';
 
@@ -56,6 +57,7 @@ class SecurityController extends AbstractController
                 $error = 'form.expired';
             } else {
                 try {
+                    // Przekazuje do walidacji na serwerze także powtórzenie hasła i obie zgody.
                     $registrationService->register(
                         $email,
                         $request->request->getString('password'),
@@ -64,8 +66,10 @@ class SecurityController extends AbstractController
                         $consentedToMeasurements
                     );
 
+                    $this->addFlash('account_success', 'registration.created');
+
                     return $this->redirectToRoute('app_login', status: Response::HTTP_SEE_OTHER);
-                } catch (RegistrationValidationException $exception) {
+                } catch (FormValidationException $exception) {
                     $fieldErrors = $exception->errors;
                     $error = 'form.invalid_fields';
                 }

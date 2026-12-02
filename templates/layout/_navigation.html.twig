@@ -1,0 +1,24 @@
+{# Wspólna lista pozycji menu. Wyróżnia aktywną sekcję i oznacza niewdrożone widoki jako nieaktywne. #}
+{% import 'layout/_nav_icons.html.twig' as icons %}
+{% set current_route = app.request.attributes.get('_route') %}
+{% set items = [
+    {icon: 'dashboard', label: 'dashboard.menu', route: 'app_dashboard', active: current_route in ['app_dashboard', 'app_exercises']},
+    {icon: 'workouts', label: 'navigation.workouts'},
+    {icon: 'measurements', label: 'navigation.measurements'},
+    {icon: 'statistics', label: 'navigation.statistics'},
+    {icon: 'profile', label: 'profile.title', route: 'app_profile_edit', active: current_route in ['app_profile_edit', 'app_profile_delete']},
+] %}
+
+<nav class="site-nav {{ nav_class }}" aria-label="{{ 'navigation.primary'|trans }}">
+    {% for item in items %}
+        {% if item.route is defined %}
+            <a class="site-nav-item" href="{{ path(item.route) }}"{% if item.active %} aria-current="page"{% endif %}>
+                {{ icons.icon(item.icon) }} {{ item.label|trans }}
+            </a>
+        {% else %}
+            <span class="site-nav-item" role="link" aria-disabled="true">
+                {{ icons.icon(item.icon) }} {{ item.label|trans }}
+            </span>
+        {% endif %}
+    {% endfor %}
+</nav>

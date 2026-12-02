@@ -1,9 +1,10 @@
 <?php
-
+// GET pokazuje katalog, obsługuje filtrowanie i wybór. POST dodaje własne ćwiczenie.
 namespace App\Controller;
 
 use App\Entity\User;
 use App\Service\ExerciseService;
+use App\Service\FormValidationException;
 use Collator;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -19,6 +20,7 @@ class ExerciseController extends AbstractController
         $name = '';
         $muscleGroup = '';
         $error = null;
+        $fieldErrors = [];
 
         if ($request->isMethod('POST')) {
             $name = $request->request->getString('name');
@@ -36,6 +38,8 @@ class ExerciseController extends AbstractController
                         ['exercise' => $exercise->getId(), '_fragment' => 'exercise-selection'],
                         Response::HTTP_SEE_OTHER
                     );
+                } catch (FormValidationException $exception) {
+                    $fieldErrors = $exception->errors;
                 } catch (\InvalidArgumentException $exception) {
                     $error = $exception->getMessage();
                 }
@@ -76,6 +80,7 @@ class ExerciseController extends AbstractController
             'name' => $name,
             'muscle_group' => $muscleGroup,
             'error' => $error,
-        ], $error ? new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY) : null);
+            'field_errors' => $fieldErrors,
+        ], $error || $fieldErrors ? new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY) : null);
     }
 }

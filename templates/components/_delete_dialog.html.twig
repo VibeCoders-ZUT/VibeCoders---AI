@@ -1,0 +1,33 @@
+{% import 'components/_form.html.twig' as ui %}
+{# Wspólny szablon okna potwierdzenia usunięcia. Widok, który go używa, przekazuje tytuł, opis, pola formularza i adresy akcji. #}
+{# ramka okna przyciemniona tlo ikona kosza w profil tytul usunac konta ostrzezenie pole hasla i checkbox potwierdzenia #}
+<div class="ui-delete-overlay">
+    {# Otwiera okno i wskazuje czytnikowi ekranu, gdzie są jego tytuł i opis. #}
+    <dialog class="ui-delete-dialog" open aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-description"
+            data-delete-dialog>
+        <div class="ui-delete-toolbar">
+            <span class="ui-delete-icon" aria-hidden="true">{{ block('trash_icon') }}</span>
+            <a class="ui-dialog-button ui-delete-close" href="{{ cancel_url }}" aria-label="{{ 'form.close'|trans }}">×</a>
+        </div>
+        <h2 id="delete-title">{{ title|trans }}</h2>
+        <p class="ui-delete-description" id="delete-description">{% block dialog_description %}{% endblock %}</p>
+        {# Pokazuje ogólny błąd formularza, np. informację o jego wygaśnięciu. #}
+        {{ ui.notice(form_error|default(null)) }}
+        {# Wstawia pola przekazane przez widok i wysyła ich wartości razem z tokenem CSRF na adres action_url. #}
+        <form method="post" action="{{ action_url }}">
+            {% block dialog_fields %}{% endblock %}
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token(csrf_id) }}">
+            <div class="ui-delete-actions">
+                <a class="ui-dialog-button" href="{{ cancel_url }}" data-delete-cancel>{{ 'form.cancel'|trans }}</a>
+                <button class="ui-dialog-button ui-delete-submit" type="submit">{{ block('trash_icon') }} {{ submit_label|trans }}</button>
+            </div>
+        </form>
+    </dialog>
+</div>
+
+{% block trash_icon %}
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+         stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/>
+    </svg>
+{% endblock %}

@@ -1,0 +1,65 @@
+{#
+    Load styles/time-series-chart.css and time-series-chart.js once on the parent page.
+    chart_id must be unique. Pass points as {date: 'YYYY-MM-DD', value: number}.
+    Optional: description, date_label, value_label, unit, series_label.
+#}
+{# Tworzy kartę wykresu i tabelę. JavaScript odczytuje punkty wykresu z wierszy tabeli. #}
+{% set points = points|sort((left, right) => left.date <=> right.date) %}
+{% set date_label = (date_label|default('chart.date'))|trans %}
+{% set value_label = (value_label|default('chart.value'))|trans %}
+{% set axis_label = unit is defined and unit ? 'chart.axis_with_unit'|trans({'%label%': value_label, '%unit%': unit}) : value_label %}
+{% set actions = {out: '−', in: '+', earlier: '←', later: '→', reset: '↶'} %}
+
+<section class="time-chart" aria-labelledby="{{ chart_id }}-title" data-time-chart>
+    <h2 id="{{ chart_id }}-title">{{ title|trans }}</h2>
+    {% if description is defined and description %}
+        <p class="time-chart-description">{{ description|trans }}</p>
+    {% endif %}
+
+    {% if points is empty %}
+        <p class="time-chart-empty" role="status">{{ 'chart.empty'|trans }}</p>
+    {% else %}
+        <div class="time-chart-plot" data-chart-plot hidden>
+            <div class="time-chart-toolbar">
+                <p id="{{ chart_id }}-y">{{ axis_label }}</p>
+                <div class="time-chart-actions" role="group" aria-label="{{ 'chart.controls'|trans }}">
+                    {% for action, icon in actions %}
+                        {% set label = ('chart.action.' ~ action)|trans %}
+                        <button type="button" data-chart-action="{{ action }}" aria-label="{{ label }}" title="{{ label }}"
+                                aria-controls="{{ chart_id }}-plot {{ chart_id }}-data">
+                            <span aria-hidden="true">{{ icon }}</span>
+                        </button>
+                    {% endfor %}
+                </div>
+            </div>
+            <canvas id="{{ chart_id }}-plot" role="img" aria-labelledby="{{ chart_id }}-title"
+                    aria-describedby="{{ chart_id }}-y {{ chart_id }}-x">
+                {{ 'chart.table_hint'|trans }}
+            </canvas>
+            <p class="time-chart-date-label" id="{{ chart_id }}-x">{{ 'chart.date_format'|trans({'%label%': date_label}) }}</p>
+            {% if series_label is defined and series_label %}
+                <p class="time-chart-legend"><span aria-hidden="true"></span>{{ series_label|trans }}</p>
+            {% endif %}
+            <p class="time-chart-sr-only" role="status" data-chart-range
+               data-chart-range-label="{{ 'chart.range'|trans }}"></p>
+        </div>
+
+        <details class="time-chart-data" id="{{ chart_id }}-data">
+            <summary>{{ 'chart.table'|trans }}</summary>
+            <table>
+                <caption class="time-chart-sr-only">{{ title|trans }}</caption>
+                <thead>
+                    <tr><th scope="col">{{ date_label }}</th><th scope="col">{{ axis_label }}</th></tr>
+                </thead>
+                <tbody>
+                    {% for point in points %}
+                        <tr data-chart-date="{{ point.date }}" data-chart-value="{{ point.value }}">
+                            <td><time datetime="{{ point.date }}">{{ point.date|date }}</time></td>
+                            <td>{{ point.value|number_format }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </details>
+    {% endif %}
+</section>
