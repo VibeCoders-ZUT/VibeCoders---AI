@@ -1,0 +1,113 @@
+{% extends 'base.html.twig' %}
+{% import 'layout/_nav_icons.html.twig' as icons %}
+
+{% block title %}{{ 'landing.page_title'|trans }}{% endblock %}
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/landing.css') }}">
+{% endblock %}
+{% block javascripts %}
+    {{ importmap('app') }}
+{% endblock %}
+
+{% block header %}
+    {% if app.user %}
+        {{ parent() }}
+    {% else %}
+        <header class="site-header">
+            <div class="site-shell site-header-inner">
+                <a class="site-brand" href="{{ path('app_home') }}">
+                    {{ 'app.wordmark'|trans }} <span aria-hidden="true">●</span>
+                </a>
+                <div class="landing-actions landing-header-actions">
+                    <a class="landing-button" href="{{ path('app_login') }}">{{ 'login.sign_in'|trans }}</a>
+                    <a class="landing-button landing-button-primary" href="{{ path('app_register') }}">
+                        {{ 'registration.sign_up'|trans }}
+                    </a>
+                </div>
+            </div>
+        </header>
+    {% endif %}
+{% endblock %}
+
+{% block main_attributes %} class="site-shell landing-main"{% endblock %}
+{% block body %}
+    <section class="landing-hero" aria-labelledby="landing-title">
+        <div>
+            <p class="landing-eyebrow">{{ 'landing.eyebrow'|trans }}</p>
+            <h1 id="landing-title">{{ 'landing.heading.log'|trans }}<br>{{ 'landing.heading.progress'|trans }}</h1>
+            <p class="landing-intro">{{ 'landing.intro'|trans }}</p>
+            <div class="landing-actions landing-hero-actions">
+                {% if app.user %}
+                    <a class="landing-button landing-button-primary" href="{{ path('app_dashboard') }}">
+                        {{ 'landing.open_dashboard'|trans }}
+                    </a>
+                {% else %}
+                    <a class="landing-button landing-button-primary" href="{{ path('app_register') }}">
+                        {{ 'registration.sign_up'|trans }}
+                    </a>
+                    <a class="landing-button" href="{{ path('app_login') }}">{{ 'login.sign_in'|trans }}</a>
+                {% endif %}
+            </div>
+            <p class="landing-privacy">{{ icons.icon('lock') }} {{ 'landing.privacy_note'|trans }}</p>
+        </div>
+
+        <figure class="landing-preview">
+            <figcaption class="landing-preview-header">
+                <span>{{ 'landing.preview'|trans }}</span>
+                <span class="landing-preview-date">{{ 'landing.preview_month'|trans }}</span>
+            </figcaption>
+            <dl class="landing-preview-metrics">
+                <div>
+                    <dt>{{ 'landing.preview_bench'|trans }}</dt>
+                    <dd>85 <small>{{ unit_weight }}</small></dd>
+                </div>
+                <div>
+                    <dt>{{ 'landing.preview_workouts'|trans }}</dt>
+                    <dd>12</dd>
+                </div>
+            </dl>
+            <div class="landing-preview-plot">
+                <p>{{ 'landing.preview_load'|trans({'%unit%': unit_weight}) }}</p>
+                <div class="landing-preview-canvas" aria-hidden="true">{{ render_chart(preview_chart) }}</div>
+                <div class="landing-preview-dates">
+                    <time datetime="{{ preview_from }}">{{ preview_from|date }}</time>
+                    <time datetime="{{ preview_to }}">{{ preview_to|date }}</time>
+                </div>
+            </div>
+        </figure>
+    </section>
+
+    <section aria-labelledby="landing-features">
+        <h2 id="landing-features">{{ 'landing.features'|trans }}</h2>
+        <div class="landing-feature-grid">
+            {% for feature in ['workouts', 'measurements', 'statistics', 'goals'] %}
+                <article class="landing-card">
+                    <span class="landing-feature-icon">{{ icons.icon(feature) }}</span>
+                    <h3>{{ ('landing.feature.' ~ feature ~ '.title')|trans }}</h3>
+                    <p>{{ ('landing.feature.' ~ feature ~ '.text')|trans }}</p>
+                </article>
+            {% endfor %}
+        </div>
+    </section>
+
+    <div class="landing-info-grid">
+        <section class="landing-card" aria-labelledby="landing-steps">
+            <h2 id="landing-steps">{{ 'landing.steps'|trans }}</h2>
+            <ol class="landing-step-list" role="list">
+                {% for step in ['account', 'log', 'analyze'] %}
+                    <li>
+                        <span class="landing-step-number" aria-hidden="true">{{ loop.index }}</span>
+                        <h3>{{ ('landing.step.' ~ step ~ '.title')|trans }}</h3>
+                        <p>{{ ('landing.step.' ~ step ~ '.text')|trans }}</p>
+                    </li>
+                {% endfor %}
+            </ol>
+        </section>
+
+        <section class="landing-card landing-information" aria-labelledby="landing-information">
+            <h2 id="landing-information">{{ 'landing.information'|trans }}</h2>
+            <p>{{ 'landing.purpose'|trans }} {{ 'footer.disclaimer_details'|trans }}</p>
+            <p>{{ 'footer.disclaimer'|trans }} {{ 'landing.consultation'|trans }}</p>
+        </section>
+    </div>
+{% endblock %}

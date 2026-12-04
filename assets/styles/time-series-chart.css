@@ -30,23 +30,13 @@
 .time-chart-actions button:hover:not(:disabled) { background: #f1f1f1; }
 .time-chart-actions button:disabled { color: #777; background: #f7f7f7; cursor: default; }
 
-.time-chart canvas {
-    display: block;
-    width: 100%;
+.time-chart-canvas {
+    position: relative;
     height: clamp(200px, 42vw, 320px);
 }
 
 .time-chart-date-label { text-align: center; }
 
-.time-chart-legend {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 14px 0 0;
-    font-size: .875rem;
-}
-
-.time-chart-legend span { flex: 0 0 24px; height: 2px; background: var(--ink); }
 .time-chart-data { margin-top: 16px; border-top: 1px solid #e8e8e8; }
 .time-chart-data summary { min-height: 44px; padding-block: 10px; font-size: .9375rem; font-weight: 650; cursor: pointer; }
 .time-chart-data table { width: 100%; border-collapse: collapse; }

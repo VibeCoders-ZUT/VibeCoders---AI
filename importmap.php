@@ -25,4 +25,10 @@ return [
     '@hotwired/turbo' => [
         'version' => '8.0.23',
     ],
+    'chart.js' => [
+        'version' => '4.6.2',
+    ],
+    '@kurkle/color' => [
+        'version' => '0.6.6',
+    ],
 ];

@@ -1,16 +1,17 @@
 {#
-    Load styles/time-series-chart.css and time-series-chart.js once on the parent page.
-    chart_id must be unique. Pass points as {date: 'YYYY-MM-DD', value: number}.
-    Optional: description, date_label, value_label, unit, series_label.
+    Load styles/time-series-chart.css and importmap('app') on the parent page.
+    Pass a unique chart_id, points as {date: 'YYYY-MM-DD', value: number},
+    and chart from TimeSeriesChartBuilder. Optional: description, date_label, value_label, unit.
 #}
-{# Tworzy kartę wykresu i tabelę. JavaScript odczytuje punkty wykresu z wierszy tabeli. #}
 {% set points = points|sort((left, right) => left.date <=> right.date) %}
 {% set date_label = (date_label|default('chart.date'))|trans %}
 {% set value_label = (value_label|default('chart.value'))|trans %}
 {% set axis_label = unit is defined and unit ? 'chart.axis_with_unit'|trans({'%label%': value_label, '%unit%': unit}) : value_label %}
 {% set actions = {out: '−', in: '+', earlier: '←', later: '→', reset: '↶'} %}
 
-<section class="time-chart" aria-labelledby="{{ chart_id }}-title" data-time-chart>
+<section class="time-chart" aria-labelledby="{{ chart_id }}-title"
+         data-controller="time-series-chart"
+         data-action="chartjs:pre-connect->time-series-chart#configure chartjs:connect->time-series-chart#start">
     <h2 id="{{ chart_id }}-title">{{ title|trans }}</h2>
     {% if description is defined and description %}
         <p class="time-chart-description">{{ description|trans }}</p>
@@ -19,28 +20,31 @@
     {% if points is empty %}
         <p class="time-chart-empty" role="status">{{ 'chart.empty'|trans }}</p>
     {% else %}
-        <div class="time-chart-plot" data-chart-plot hidden>
+        <div class="time-chart-plot" data-time-series-chart-target="plot" hidden>
             <div class="time-chart-toolbar">
                 <p id="{{ chart_id }}-y">{{ axis_label }}</p>
                 <div class="time-chart-actions" role="group" aria-label="{{ 'chart.controls'|trans }}">
                     {% for action, icon in actions %}
                         {% set label = ('chart.action.' ~ action)|trans %}
-                        <button type="button" data-chart-action="{{ action }}" aria-label="{{ label }}" title="{{ label }}"
+                        <button type="button" data-range-action="{{ action }}" data-time-series-chart-target="button"
+                                data-action="time-series-chart#changeRange" aria-label="{{ label }}" title="{{ label }}"
                                 aria-controls="{{ chart_id }}-plot {{ chart_id }}-data">
                             <span aria-hidden="true">{{ icon }}</span>
                         </button>
                     {% endfor %}
                 </div>
             </div>
-            <canvas id="{{ chart_id }}-plot" role="img" aria-labelledby="{{ chart_id }}-title"
-                    aria-describedby="{{ chart_id }}-y {{ chart_id }}-x">
-                {{ 'chart.table_hint'|trans }}
-            </canvas>
+            <div class="time-chart-canvas">
+                {{ render_chart(chart, {
+                    id: chart_id ~ '-plot',
+                    role: 'img',
+                    'aria-labelledby': chart_id ~ '-title',
+                    'aria-describedby': chart_id ~ '-y ' ~ chart_id ~ '-x',
+                    'aria-details': chart_id ~ '-data'
+                }) }}
+            </div>
             <p class="time-chart-date-label" id="{{ chart_id }}-x">{{ 'chart.date_format'|trans({'%label%': date_label}) }}</p>
-            {% if series_label is defined and series_label %}
-                <p class="time-chart-legend"><span aria-hidden="true"></span>{{ series_label|trans }}</p>
-            {% endif %}
-            <p class="time-chart-sr-only" role="status" data-chart-range
+            <p class="time-chart-sr-only" role="status" data-time-series-chart-target="range"
                data-chart-range-label="{{ 'chart.range'|trans }}"></p>
         </div>
 
@@ -53,7 +57,7 @@
                 </thead>
                 <tbody>
                     {% for point in points %}
-                        <tr data-chart-date="{{ point.date }}" data-chart-value="{{ point.value }}">
+                        <tr data-time-series-chart-target="row" data-chart-date="{{ point.date }}">
                             <td><time datetime="{{ point.date }}">{{ point.date|date }}</time></td>
                             <td>{{ point.value|number_format }}</td>
                         </tr>
