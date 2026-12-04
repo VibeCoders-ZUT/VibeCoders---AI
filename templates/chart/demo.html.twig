@@ -1,0 +1,23 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'chart.demo_title'|trans }}{% endblock %}
+{% block main_attributes %} class="site-shell site-dashboard"{% endblock %}
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/time-series-chart.css') }}">
+{% endblock %}
+{% block javascripts %}
+    {{ importmap('app') }}
+{% endblock %}
+
+{% block body %}
+    <h1>{{ 'chart.demo_title'|trans }}</h1>
+    {% include 'components/_time_series_chart.html.twig' with {
+        chart_id: 'demo-masa',
+        title: 'chart.demo_series',
+        description: 'chart.demo_description',
+        value_label: 'chart.demo_series',
+        unit: unit_weight,
+        points: points,
+        chart: chart
+    } only %}
+{% endblock %}
