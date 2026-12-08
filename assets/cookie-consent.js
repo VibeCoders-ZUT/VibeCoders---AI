@@ -123,13 +123,14 @@ if (!window.__wxCookieConsentInitialized) {
         event.preventDefault();
         const submitter = event.submitter;
         const formData = new FormData(form);
+        const actionUrl = form.getAttribute('action') || '/cookies/consent';
 
         if (submitter instanceof HTMLButtonElement && submitter.name) {
             formData.set(submitter.name, submitter.value);
         }
 
         try {
-            const response = await fetch(form.action, {
+            const response = await fetch(actionUrl, {
                 method: 'POST',
                 body: formData,
                 headers: {
@@ -163,7 +164,14 @@ if (!window.__wxCookieConsentInitialized) {
             closeModal();
         } catch {
             // Jeśli żądanie fetch się nie powiedzie, pozwól na zwykłe wysłanie formularza.
-            form.submit();
+            if (submitter instanceof HTMLButtonElement && submitter.name) {
+                const hiddenAction = document.createElement('input');
+                hiddenAction.type = 'hidden';
+                hiddenAction.name = submitter.name;
+                hiddenAction.value = submitter.value;
+                form.appendChild(hiddenAction);
+            }
+            HTMLFormElement.prototype.submit.call(form);
         }
     });
 }
