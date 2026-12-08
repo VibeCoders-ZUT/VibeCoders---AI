@@ -92,6 +92,15 @@
                                                 <path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/>
                                             </svg>
                                         </a>
+                                        <a class="workout-icon-btn workout-icon-btn--danger"
+                                           href="{{ path('app_workout_delete', {id: workout.id, from: 'history', page: history.page}) }}"
+                                           aria-label="{{ 'workout.history.delete_aria'|trans({'%name%': workout.name}) }}"
+                                           title="{{ 'workout.history.delete'|trans }}">
+                                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                 stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/>
+                                            </svg>
+                                        </a>
                                     </td>
                                 </tr>
                             {% endfor %}

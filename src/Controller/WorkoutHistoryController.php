@@ -7,6 +7,7 @@ use App\Entity\Workout;
 use App\Repository\WorkoutRepository;
 use App\Security\Voter\OwnerVoter;
 use App\Service\WorkoutHistoryService;
+use App\Service\WorkoutService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -37,6 +38,73 @@ class WorkoutHistoryController extends AbstractController
         $this->denyAccessUnlessGranted(OwnerVoter::VIEW, $workout);
 
         return $this->render('workout/show.html.twig', ['workout' => $workout]);
+    }
+
+    /**
+     * GET pokazuje okno potwierdzenia nad historią lub podglądem treningu, POST usuwa trening razem z jego
+     * ćwiczeniami i seriami (TRE-6, DAN-4, UŻY-7).
+     */
+    #[Route(
+        '/dashboard/workouts/{id}/delete',
+        name: 'app_workout_delete',
+        requirements: ['id' => '\d+'],
+        methods: ['GET', 'POST']
+    )]
+    public function delete(
+        int $id,
+        #[CurrentUser] User $user,
+        Request $request,
+        WorkoutRepository $workoutRepository,
+        WorkoutService $workoutService,
+        WorkoutHistoryService $historyService
+    ): Response {
+        $workout = $workoutRepository->findDetailed($id);
+        if (!$workout instanceof Workout) {
+            throw $this->createNotFoundException();
+        }
+
+        $this->denyAccessUnlessGranted(OwnerVoter::DELETE, $workout);
+
+        $fromHistory = ($request->query->all()['from'] ?? null) === 'history';
+        $page = $this->requestedPage($request);
+        $csrfId = 'workout_delete_' . $workout->getId();
+        $error = null;
+
+        if ($request->isMethod('POST')) {
+            if (!$this->isCsrfTokenValid($csrfId, $request->request->getString('_csrf_token'))) {
+                $error = 'form.expired';
+            } else {
+                $workoutService->deleteWorkout($workout);
+                $this->addFlash('workout_success', 'workout.deleted');
+
+                return $this->redirectToRoute(
+                    'app_workout_history',
+                    $fromHistory ? ['page' => $page] : [],
+                    Response::HTTP_SEE_OTHER
+                );
+            }
+        }
+
+        $context = $fromHistory ? ['from' => 'history', 'page' => $page] : [];
+        $parameters = [
+            'workout' => $workout,
+            'from_history' => $fromHistory,
+            'csrf_id' => $csrfId,
+            'delete_error' => $error,
+            'action_url' => $this->generateUrl('app_workout_delete', ['id' => $workout->getId()] + $context),
+            'cancel_url' => $fromHistory
+                ? $this->generateUrl('app_workout_history', ['page' => $page])
+                : $this->generateUrl('app_workout_show', ['id' => $workout->getId()]),
+        ];
+        if ($fromHistory) {
+            $parameters['history'] = $historyService->getPage($user, $page);
+        }
+
+        return $this->render(
+            'workout/delete.html.twig',
+            $parameters,
+            $error !== null ? new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY) : null
+        );
     }
 
     /**

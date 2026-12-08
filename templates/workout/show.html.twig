@@ -43,6 +43,11 @@
                     </svg>
                     {{ 'workout.show.edit'|trans }}
                 </a>
+                <a class="workout-btn workout-btn--danger-outline" href="{{ path('app_workout_delete', {id: workout.id}) }}">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg>
+                    {{ 'workout.show.delete'|trans }}
+                </a>
             </div>
         </header>
 
