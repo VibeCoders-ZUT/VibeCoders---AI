@@ -12,6 +12,9 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 class WorkoutExerciseService
 {
+    public const UNUSUAL_WEIGHT_THRESHOLD = 300.0;
+    public const UNUSUAL_REPS_THRESHOLD = 50;
+
     public function __construct(
         private readonly ExerciseRepository $exerciseRepository,
         private readonly ValidatorInterface $validator
@@ -273,6 +276,55 @@ class WorkoutExerciseService
         }
 
         return (int) $trimmed;
+    }
+
+    /**
+     * Wykrywa nietypowe wartości (>300 kg lub >50 powtórzeń), które wymagają
+     * potwierdzenia bez blokowania zapisu (ĆW-10, BUŻ-2).
+     *
+     * @param array<int|string, mixed> $exercisesInput
+     *
+     * @return array<string, array{
+     *     type: 'weight'|'repetitions',
+     *     value: string,
+     *     suggested: ?string
+     * }>
+     */
+    public function detectUnusualValues(array $exercisesInput): array
+    {
+        $warnings = [];
+
+        foreach (array_values($exercisesInput) as $exerciseIndex => $entry) {
+            if (!is_array($entry) || !isset($entry['sets']) || !is_array($entry['sets'])) {
+                continue;
+            }
+
+            foreach (array_values($entry['sets']) as $setIndex => $rawSet) {
+                if (!is_array($rawSet)) {
+                    continue;
+                }
+
+                $reps = $this->parseRepetitions((string) ($rawSet['repetitions'] ?? ''));
+                if ($reps !== null && $reps > self::UNUSUAL_REPS_THRESHOLD) {
+                    $warnings["exercises.$exerciseIndex.sets.$setIndex.repetitions"] = [
+                        'type' => 'repetitions',
+                        'value' => (string) $reps,
+                        'suggested' => null,
+                    ];
+                }
+
+                $weight = $this->parseWeight((string) ($rawSet['weight'] ?? ''));
+                if ($weight !== null && $weight > self::UNUSUAL_WEIGHT_THRESHOLD) {
+                    $warnings["exercises.$exerciseIndex.sets.$setIndex.weight"] = [
+                        'type' => 'weight',
+                        'value' => $this->formatWeight($weight),
+                        'suggested' => number_format($weight / 10, 1, ',', ''),
+                    ];
+                }
+            }
+        }
+
+        return $warnings;
     }
 
     /**

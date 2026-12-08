@@ -36,28 +36,43 @@ class WorkoutController extends AbstractController
         $error = null;
         $fieldErrors = [];
         $summaryItems = [];
+        $unusualWarnings = [];
+        $needsUnusualConfirmation = false;
 
         if ($request->isMethod('POST')) {
             $name = $request->request->getString('name');
             $date = $request->request->getString('date');
             $rawExercises = $request->request->all('exercises');
             $exercisesData = $workoutExerciseService->normalizeSubmittedExercises($rawExercises, $user);
+            $confirmUnusual = $request->request->getString('confirm_unusual') === '1';
 
             if (!$this->isCsrfTokenValid('workout_new', $request->request->getString('_csrf_token'))) {
                 $error = 'form.expired';
             } else {
-                try {
-                    $workout = $workoutService->createWorkout($user, $name, $date, $rawExercises);
-                    $this->addFlash('workout_success', 'workout.created');
+                $unusualWarnings = $workoutExerciseService->detectUnusualValues($rawExercises);
 
-                    return $this->redirectToRoute(
-                        'app_workout_edit',
-                        ['id' => $workout->getId()],
-                        Response::HTTP_SEE_OTHER
-                    );
-                } catch (WorkoutValidationException $exception) {
-                    $fieldErrors = $exception->fieldErrors;
-                    $summaryItems = $exception->summaryItems;
+                if ($unusualWarnings !== [] && !$confirmUnusual) {
+                    try {
+                        $workoutService->validateSubmission($user, $name, $date, $rawExercises);
+                        $needsUnusualConfirmation = true;
+                    } catch (WorkoutValidationException $exception) {
+                        $fieldErrors = $exception->fieldErrors;
+                        $summaryItems = $exception->summaryItems;
+                    }
+                } else {
+                    try {
+                        $workout = $workoutService->createWorkout($user, $name, $date, $rawExercises);
+                        $this->addFlash('workout_success', 'workout.created');
+
+                        return $this->redirectToRoute(
+                            'app_workout_edit',
+                            ['id' => $workout->getId()],
+                            Response::HTTP_SEE_OTHER
+                        );
+                    } catch (WorkoutValidationException $exception) {
+                        $fieldErrors = $exception->fieldErrors;
+                        $summaryItems = $exception->summaryItems;
+                    }
                 }
             }
         }
@@ -74,7 +89,9 @@ class WorkoutController extends AbstractController
             $exercisesData,
             $error,
             $fieldErrors,
-            $summaryItems
+            $summaryItems,
+            $unusualWarnings,
+            $needsUnusualConfirmation
         );
     }
 
@@ -106,6 +123,8 @@ class WorkoutController extends AbstractController
         $error = null;
         $fieldErrors = [];
         $summaryItems = [];
+        $unusualWarnings = [];
+        $needsUnusualConfirmation = false;
         $csrfId = 'workout_edit_' . $workout->getId();
 
         if ($request->isMethod('POST')) {
@@ -113,22 +132,35 @@ class WorkoutController extends AbstractController
             $date = $request->request->getString('date');
             $rawExercises = $request->request->all('exercises');
             $exercisesData = $workoutExerciseService->normalizeSubmittedExercises($rawExercises, $user);
+            $confirmUnusual = $request->request->getString('confirm_unusual') === '1';
 
             if (!$this->isCsrfTokenValid($csrfId, $request->request->getString('_csrf_token'))) {
                 $error = 'form.expired';
             } else {
-                try {
-                    $workoutService->updateWorkout($workout, $user, $name, $date, $rawExercises);
-                    $this->addFlash('workout_success', 'workout.updated');
+                $unusualWarnings = $workoutExerciseService->detectUnusualValues($rawExercises);
 
-                    return $this->redirectToRoute(
-                        'app_workout_edit',
-                        ['id' => $workout->getId()],
-                        Response::HTTP_SEE_OTHER
-                    );
-                } catch (WorkoutValidationException $exception) {
-                    $fieldErrors = $exception->fieldErrors;
-                    $summaryItems = $exception->summaryItems;
+                if ($unusualWarnings !== [] && !$confirmUnusual) {
+                    try {
+                        $workoutService->validateSubmission($user, $name, $date, $rawExercises);
+                        $needsUnusualConfirmation = true;
+                    } catch (WorkoutValidationException $exception) {
+                        $fieldErrors = $exception->fieldErrors;
+                        $summaryItems = $exception->summaryItems;
+                    }
+                } else {
+                    try {
+                        $workoutService->updateWorkout($workout, $user, $name, $date, $rawExercises);
+                        $this->addFlash('workout_success', 'workout.updated');
+
+                        return $this->redirectToRoute(
+                            'app_workout_edit',
+                            ['id' => $workout->getId()],
+                            Response::HTTP_SEE_OTHER
+                        );
+                    } catch (WorkoutValidationException $exception) {
+                        $fieldErrors = $exception->fieldErrors;
+                        $summaryItems = $exception->summaryItems;
+                    }
                 }
             }
         }
@@ -145,7 +177,9 @@ class WorkoutController extends AbstractController
             $exercisesData,
             $error,
             $fieldErrors,
-            $summaryItems
+            $summaryItems,
+            $unusualWarnings,
+            $needsUnusualConfirmation
         );
     }
 
@@ -202,6 +236,11 @@ class WorkoutController extends AbstractController
      *     label_params: array<string, mixed>,
      *     message_key: string
      * }> $summaryItems
+     * @param array<string, array{
+     *     type: 'weight'|'repetitions',
+     *     value: string,
+     *     suggested: ?string
+     * }> $unusualWarnings
      */
     private function renderWorkoutForm(
         User $user,
@@ -215,7 +254,9 @@ class WorkoutController extends AbstractController
         array $exercisesData,
         ?string $error,
         array $fieldErrors,
-        array $summaryItems
+        array $summaryItems,
+        array $unusualWarnings = [],
+        bool $needsUnusualConfirmation = false
     ): Response {
         $catalog = $exerciseService->getAvailableExercises($user);
         $groups = [];
@@ -242,6 +283,8 @@ class WorkoutController extends AbstractController
             'error' => $error,
             'field_errors' => $fieldErrors,
             'summary_items' => $summaryItems,
+            'unusual_warnings' => $unusualWarnings,
+            'needs_unusual_confirmation' => $needsUnusualConfirmation,
         ], $hasErrors ? new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY) : null);
     }
 }
