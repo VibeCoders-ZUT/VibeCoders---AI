@@ -33,7 +33,13 @@ class Workout
     /**
      * @var Collection<int, WorkoutExercise>
      */
-    #[ORM\OneToMany(targetEntity: WorkoutExercise::class, mappedBy: 'workout', orphanRemoval: true)]
+    #[ORM\OneToMany(
+        targetEntity: WorkoutExercise::class,
+        mappedBy: 'workout',
+        cascade: ['persist'],
+        orphanRemoval: true
+    )]
+    #[ORM\OrderBy(['id' => 'ASC'])]
     private Collection $workoutExercises;
 
     public function __construct()
@@ -110,5 +116,27 @@ class Workout
         }
 
         return $this;
+    }
+
+    public function getTotalSetsCount(): int
+    {
+        $total = 0;
+
+        foreach ($this->workoutExercises as $workoutExercise) {
+            $total += $workoutExercise->getExerciseSets()->count();
+        }
+
+        return $total;
+    }
+
+    public function getTotalVolume(): float
+    {
+        $total = 0.0;
+
+        foreach ($this->workoutExercises as $workoutExercise) {
+            $total += $workoutExercise->getTotalVolume();
+        }
+
+        return $total;
     }
 }
