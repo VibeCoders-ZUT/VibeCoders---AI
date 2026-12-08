@@ -17,8 +17,9 @@
 
 {% block body %}
     <div class="workout-container">
-        <a class="workout-back-link" href="{{ path('app_dashboard') }}">
-            <span aria-hidden="true">←</span> {{ 'dashboard.menu'|trans }}
+        {% set back_url = is_edit and workout ? path('app_workout_show', {id: workout.id}) : path('app_workout_history') %}
+        <a class="workout-back-link" href="{{ back_url }}">
+            <span aria-hidden="true">←</span> {{ (is_edit ? 'workout.edit.back' : 'workout.show.back')|trans }}
         </a>
 
         <header class="workout-page-header">
@@ -209,7 +210,7 @@
                     </div>
                 </div>
                 <div class="workout-action-buttons">
-                    <a class="workout-btn" href="{{ path('app_dashboard') }}">{{ 'form.cancel'|trans }}</a>
+                    <a class="workout-btn" href="{{ back_url }}">{{ 'form.cancel'|trans }}</a>
                     <button class="workout-btn workout-btn--primary" type="submit">
                         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                              stroke-linecap="round" stroke-linejoin="round">
