@@ -66,6 +66,8 @@
                         {% set weightKey = 'exercises.' ~ eIdx ~ '.sets.' ~ sIdx ~ '.weight' %}
                         {% set repsError = field_errors[repsKey]|default(null) %}
                         {% set weightError = field_errors[weightKey]|default(null) %}
+                        {% set repsWarning = unusual_warnings[repsKey]|default(null) %}
+                        {% set weightWarning = unusual_warnings[weightKey]|default(null) %}
                         <div class="workout-set-group" data-set-row>
                             <div class="workout-set-row">
                                 <span class="workout-set-badge" data-set-number>{{ setNum }}</span>
@@ -79,6 +81,7 @@
                                            id="exercise-{{ eIdx }}-set-{{ sIdx }}-repetitions"
                                            name="exercises[{{ eIdx }}][sets][{{ sIdx }}][repetitions]"
                                            value="{{ set.repetitions }}"
+                                           class="{% if repsWarning and not repsError %}workout-input--warning{% endif %}"
                                            data-set-field="repetitions"
                                            data-action="input->workout-exercises#handleSetInput"
                                            {% if repsError %}aria-invalid="true" aria-describedby="exercise-{{ eIdx }}-set-{{ sIdx }}-repetitions-error"{% endif %}
@@ -95,6 +98,7 @@
                                            id="exercise-{{ eIdx }}-set-{{ sIdx }}-weight"
                                            name="exercises[{{ eIdx }}][sets][{{ sIdx }}][weight]"
                                            value="{{ set.weight }}"
+                                           class="{% if weightWarning and not weightError %}workout-input--warning{% endif %}"
                                            data-set-field="weight"
                                            data-action="input->workout-exercises#handleSetInput"
                                            {% if weightError %}aria-invalid="true" aria-describedby="exercise-{{ eIdx }}-set-{{ sIdx }}-weight-error"{% endif %}
@@ -120,6 +124,54 @@
                                 {% if weightError %}
                                     <p class="ui-field-error" id="exercise-{{ eIdx }}-set-{{ sIdx }}-weight-error">{{ weightError|trans }}</p>
                                 {% endif %}
+                                {% if repsWarning and not repsError %}
+                                    <div class="workout-warning-box"
+                                         role="status"
+                                         data-unusual-warning="repetitions"
+                                         data-warning-for="exercise-{{ eIdx }}-set-{{ sIdx }}-repetitions"
+                                         data-warning-value="{{ set.repetitions }}">
+                                        <p class="workout-warning-text">
+                                            <strong>{{ 'workout.warning.title'|trans }}</strong>
+                                            {{ 'workout.warning.reps'|trans }}
+                                        </p>
+                                        <div class="workout-warning-actions">
+                                            <button class="workout-btn workout-btn--sm"
+                                                    type="button"
+                                                    data-action="workout-exercises#confirmWarning">
+                                                {{ 'workout.warning.confirm_value'|trans }}
+                                            </button>
+                                            <button class="workout-link-btn"
+                                                    type="button"
+                                                    data-action="workout-exercises#focusWarningInput">
+                                                {{ 'workout.warning.fix_value'|trans }}
+                                            </button>
+                                        </div>
+                                    </div>
+                                {% endif %}
+                                {% if weightWarning and not weightError %}
+                                    <div class="workout-warning-box"
+                                         role="status"
+                                         data-unusual-warning="weight"
+                                         data-warning-for="exercise-{{ eIdx }}-set-{{ sIdx }}-weight"
+                                         data-warning-value="{{ set.weight }}">
+                                        <p class="workout-warning-text">
+                                            <strong>{{ 'workout.warning.title'|trans }}</strong>
+                                            {{ 'workout.warning.weight'|trans({'%value%': weightWarning.value, '%suggested%': weightWarning.suggested}) }}
+                                        </p>
+                                        <div class="workout-warning-actions">
+                                            <button class="workout-btn workout-btn--sm"
+                                                    type="button"
+                                                    data-action="workout-exercises#confirmWarning">
+                                                {{ 'workout.warning.confirm_value'|trans }}
+                                            </button>
+                                            <button class="workout-link-btn"
+                                                    type="button"
+                                                    data-action="workout-exercises#focusWarningInput">
+                                                {{ 'workout.warning.fix_value'|trans }}
+                                            </button>
+                                        </div>
+                                    </div>
+                                {% endif %}
                             </div>
                         </div>
                     {% endfor %}
@@ -131,6 +183,7 @@
                             data-action="workout-exercises#addSet">
                         <span aria-hidden="true">+</span> {{ 'workout.exercises.add_set'|trans }}
                     </button>
+                    <span class="workout-autofill-hint">{{ 'workout.helper.autofill_hint'|trans }}</span>
                 </div>
             </article>
         {% endfor %}

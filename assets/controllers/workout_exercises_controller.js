@@ -1,10 +1,14 @@
 import { Controller } from '@hotwired/stimulus';
 
-// Kontroler Stimulus zarządzający ćwiczeniami i seriami w formularzu treningu (WBS 4.2.3).
+const UNUSUAL_WEIGHT_LIMIT = 300;
+const UNUSUAL_REPS_LIMIT = 50;
+
+// Kontroler Stimulus zarządzający ćwiczeniami, seriami, autouzupełnianiem i ostrzeżeniami (WBS 4.2.3 i 4.2.4).
 export default class extends Controller {
     static targets = [
         'nameInput',
         'dateInput',
+        'confirmUnusualInput',
         'list',
         'emptyState',
         'errorSummary',
@@ -32,6 +36,14 @@ export default class extends Controller {
         columnReps: String,
         columnWeight: String,
         addSet: String,
+        autofillHint: String,
+        autofilledNotice: String,
+        warningTitle: String,
+        warningWeight: String,
+        warningReps: String,
+        warningConfirm: String,
+        warningFix: String,
+        warningConfirmedState: String,
         removeExerciseAria: String,
         removeSetAria: String,
         repsLabel: String,
@@ -68,6 +80,7 @@ export default class extends Controller {
         this.selectedGroup = '';
         this.pendingDeleteCard = null;
         this.lastFocus = null;
+        this.confirmedWarnings = new Map();
         this.reindexAll();
     }
 
@@ -224,7 +237,7 @@ export default class extends Controller {
         const setsList = document.createElement('div');
         setsList.className = 'workout-sets-list';
         setsList.dataset.setsList = '';
-        setsList.appendChild(this.createSetRowElement('', ''));
+        setsList.appendChild(this.createSetRowElement('', '', false));
         card.appendChild(setsList);
 
         const footer = document.createElement('div');
@@ -235,6 +248,12 @@ export default class extends Controller {
         addSetBtn.dataset.action = 'workout-exercises#addSet';
         addSetBtn.innerHTML = `<span aria-hidden="true">+</span> ${this.escapeHtml(this.addSetValue)}`;
         footer.appendChild(addSetBtn);
+
+        const hint = document.createElement('span');
+        hint.className = 'workout-autofill-hint';
+        hint.textContent = this.autofillHintValue;
+        footer.appendChild(hint);
+
         card.appendChild(footer);
 
         this.listTarget.appendChild(card);
@@ -250,14 +269,40 @@ export default class extends Controller {
     addSet(event) {
         const card = event.currentTarget.closest('[data-exercise-card]');
         const setsList = card.querySelector('[data-sets-list]');
-        const newRow = this.createSetRowElement('', '');
+        const rows = setsList.querySelectorAll('[data-set-row]');
+        const lastRow = rows.length > 0 ? rows[rows.length - 1] : null;
+
+        // Autouzupełnianie kolejnej serii wartościami z poprzedniej serii (ĆW-9, UŻY-4).
+        const prevReps = lastRow
+            ? lastRow.querySelector('input[data-set-field="repetitions"]').value.trim()
+            : '';
+        const prevWeight = lastRow
+            ? lastRow.querySelector('input[data-set-field="weight"]').value.trim()
+            : '';
+        const wasAutofilled = prevReps !== '' || prevWeight !== '';
+
+        // Wyczyść wcześniejsze powiadomienia o autouzupełnieniu w tym ćwiczeniu.
+        for (const oldNote of card.querySelectorAll('[data-autofill-note]')) {
+            oldNote.remove();
+        }
+
+        const newRow = this.createSetRowElement(prevReps, prevWeight, wasAutofilled);
         setsList.appendChild(newRow);
         this.reindexAll();
+
+        // Sprawdź ewentualne ostrzeżenia o nietypowych wartościach dla skopiowanych danych.
+        for (const input of newRow.querySelectorAll('input[data-set-field]')) {
+            if (input.value.trim() !== '') {
+                this.evaluateUnusualWarning(input);
+            }
+        }
+
         this.dispatchChanged();
 
         const repsInput = newRow.querySelector('input[data-set-field="repetitions"]');
         if (repsInput) {
             repsInput.focus();
+            repsInput.select();
         }
     }
 
@@ -327,8 +372,58 @@ export default class extends Controller {
 
     handleSetInput(event) {
         const input = event.currentTarget;
-        this.validateSingleInput(input);
+        input.classList.remove('workout-input--autofilled');
+
+        const row = input.closest('[data-set-row]');
+        const stillAutofilled = row.querySelector('.workout-input--autofilled');
+        if (!stillAutofilled) {
+            const note = row.querySelector('[data-autofill-note]');
+            if (note) {
+                note.remove();
+            }
+        }
+
+        const hardError = this.validateSingleInput(input);
+        if (!hardError) {
+            this.evaluateUnusualWarning(input);
+        } else {
+            this.clearUnusualWarning(input);
+        }
+
         this.dispatchChanged();
+    }
+
+    confirmWarning(event) {
+        const box = event.currentTarget.closest('[data-unusual-warning]');
+        if (!box) {
+            return;
+        }
+
+        const inputId = box.dataset.warningFor;
+        const input = document.getElementById(inputId);
+        const currentValue = input ? input.value.trim() : (box.dataset.warningValue || '');
+
+        this.confirmedWarnings.set(inputId, currentValue);
+        if (input) {
+            input.classList.remove('workout-input--warning');
+        }
+
+        box.classList.add('workout-warning-box--confirmed');
+        box.dataset.confirmed = 'true';
+        box.innerHTML = `<p class="workout-warning-text">${this.escapeHtml(this.warningConfirmedStateValue)}</p>`;
+    }
+
+    focusWarningInput(event) {
+        const box = event.currentTarget.closest('[data-unusual-warning]');
+        if (!box) {
+            return;
+        }
+
+        const input = document.getElementById(box.dataset.warningFor);
+        if (input) {
+            input.focus();
+            input.select();
+        }
     }
 
     handleSubmit(event) {
@@ -337,6 +432,30 @@ export default class extends Controller {
             event.preventDefault();
             this.renderErrorSummary(errors);
             this.errorSummaryTarget.focus();
+            return;
+        }
+
+        this.renderErrorSummary([]);
+
+        // Jeśli użytkownik kliknął serwerowy przycisk potwierdzający nietypowe wartości, nie blokuj.
+        if (event.submitter instanceof HTMLButtonElement && event.submitter.name === 'confirm_unusual') {
+            return;
+        }
+
+        const unconfirmedBox = this.findFirstUnconfirmedWarning();
+        if (unconfirmedBox) {
+            event.preventDefault();
+            unconfirmedBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            const confirmBtn = unconfirmedBox.querySelector('button[data-action*="confirmWarning"]');
+            if (confirmBtn) {
+                confirmBtn.focus();
+            }
+            return;
+        }
+
+        // Wszystkie nietypowe wartości zostały potwierdzone przez użytkownika -> pozwól zapisać (BUŻ-2).
+        if (this.hasConfirmUnusualInputTarget) {
+            this.confirmUnusualInputTarget.value = '1';
         }
     }
 
@@ -358,23 +477,28 @@ export default class extends Controller {
         }
     }
 
-    createSetRowElement(repsValue, weightValue) {
+    createSetRowElement(repsValue, weightValue, autofilled) {
         const group = document.createElement('div');
         group.className = 'workout-set-group';
         group.dataset.setRow = '';
+
+        const autofillClass = autofilled ? 'workout-input--autofilled' : '';
+        const autofillCaption = autofilled
+            ? `<p class="workout-autofill-note" data-autofill-note>${this.escapeHtml(this.autofilledNoticeValue)}</p>`
+            : '';
 
         group.innerHTML = `
             <div class="workout-set-row">
                 <span class="workout-set-badge" data-set-number>1</span>
                 <div class="workout-input-wrap">
                     <label class="sr-only"></label>
-                    <input type="text" inputmode="numeric" data-set-field="repetitions"
+                    <input type="text" inputmode="numeric" class="${autofillClass}" data-set-field="repetitions"
                            data-action="input->workout-exercises#handleSetInput" required>
                     <span class="workout-input-unit" aria-hidden="true">${this.escapeHtml(this.unitRepsValue)}</span>
                 </div>
                 <div class="workout-input-wrap">
                     <label class="sr-only"></label>
-                    <input type="text" inputmode="decimal" data-set-field="weight"
+                    <input type="text" inputmode="decimal" class="${autofillClass}" data-set-field="weight"
                            data-action="input->workout-exercises#handleSetInput" required>
                     <span class="workout-input-unit" aria-hidden="true">${this.escapeHtml(this.unitWeightValue)}</span>
                 </div>
@@ -386,7 +510,7 @@ export default class extends Controller {
                     </svg>
                 </button>
             </div>
-            <div class="workout-set-feedback" data-set-feedback></div>
+            <div class="workout-set-feedback" data-set-feedback>${autofillCaption}</div>
         `;
 
         group.querySelector('input[data-set-field="repetitions"]').value = repsValue;
@@ -436,12 +560,115 @@ export default class extends Controller {
                     weightLabel.textContent = this.weightLabelValue.replace('%number%', String(setNumber));
                 }
 
+                const repsWarn = row.querySelector('[data-unusual-warning="repetitions"]');
+                if (repsWarn) {
+                    repsWarn.dataset.warningFor = repsId;
+                }
+                const weightWarn = row.querySelector('[data-unusual-warning="weight"]');
+                if (weightWarn) {
+                    weightWarn.dataset.warningFor = weightId;
+                }
+
                 const removeSetBtn = row.querySelector('button[data-action*="removeSet"]');
                 if (removeSetBtn) {
                     removeSetBtn.setAttribute('aria-label', `${this.removeSetAriaValue} ${setNumber}`);
                 }
             });
         });
+    }
+
+    evaluateUnusualWarning(input) {
+        const field = input.dataset.setField;
+        const raw = input.value.trim();
+
+        let isUnusual = false;
+        let warningBody = '';
+
+        if (field === 'repetitions' && /^\d+$/.test(raw)) {
+            const reps = Number.parseInt(raw, 10);
+            if (reps > UNUSUAL_REPS_LIMIT) {
+                isUnusual = true;
+                warningBody = this.warningRepsValue;
+            }
+        } else if (field === 'weight') {
+            const normalized = raw.replace(/\s+/g, '').replace(',', '.');
+            if (/^\d+(?:\.\d+)?$/.test(normalized)) {
+                const weight = Number.parseFloat(normalized);
+                if (weight > UNUSUAL_WEIGHT_LIMIT) {
+                    isUnusual = true;
+                    const suggested = (weight / 10).toFixed(1).replace('.', ',');
+                    warningBody = this.warningWeightValue
+                        .replace('%value%', raw)
+                        .replace('%suggested%', suggested);
+                }
+            }
+        }
+
+        if (!isUnusual) {
+            this.confirmedWarnings.delete(input.id);
+            this.clearUnusualWarning(input);
+            return null;
+        }
+
+        // Jeżeli użytkownik potwierdził dokładnie tę wartość, nie pokazuj ponownego ostrzeżenia.
+        if (this.confirmedWarnings.get(input.id) === raw) {
+            return null;
+        }
+
+        input.classList.add('workout-input--warning');
+
+        const row = input.closest('[data-set-row]');
+        const feedback = row.querySelector('[data-set-feedback]');
+        let box = feedback.querySelector(`[data-unusual-warning="${field}"]`);
+
+        if (!box) {
+            box = document.createElement('div');
+            box.className = 'workout-warning-box';
+            box.setAttribute('role', 'status');
+            box.dataset.unusualWarning = field;
+            feedback.appendChild(box);
+        }
+
+        box.classList.remove('workout-warning-box--confirmed');
+        delete box.dataset.confirmed;
+        box.dataset.warningFor = input.id;
+        box.dataset.warningValue = raw;
+        box.innerHTML = `
+            <p class="workout-warning-text">
+                <strong>${this.escapeHtml(this.warningTitleValue)}</strong>
+                ${this.escapeHtml(warningBody)}
+            </p>
+            <div class="workout-warning-actions">
+                <button class="workout-btn workout-btn--sm" type="button" data-action="workout-exercises#confirmWarning">
+                    ${this.escapeHtml(this.warningConfirmValue)}
+                </button>
+                <button class="workout-link-btn" type="button" data-action="workout-exercises#focusWarningInput">
+                    ${this.escapeHtml(this.warningFixValue)}
+                </button>
+            </div>
+        `;
+
+        return box;
+    }
+
+    clearUnusualWarning(input) {
+        input.classList.remove('workout-input--warning');
+        const field = input.dataset.setField;
+        const row = input.closest('[data-set-row]');
+        const box = row ? row.querySelector(`[data-unusual-warning="${field}"]`) : null;
+        if (box) {
+            box.remove();
+        }
+    }
+
+    findFirstUnconfirmedWarning() {
+        for (const input of this.listTarget.querySelectorAll('input[data-set-field]')) {
+            const box = this.evaluateUnusualWarning(input);
+            if (box && box.dataset.confirmed !== 'true') {
+                return box;
+            }
+        }
+        return null;
     }
 
     validateBasicField(input) {
@@ -580,6 +807,9 @@ export default class extends Controller {
         if (errors.length === 0) {
             this.errorSummaryTarget.hidden = true;
             this.errorSummaryListTarget.innerHTML = '';
+            if (this.hasStatusAreaTarget) {
+                this.statusAreaTarget.innerHTML = '';
+            }
             return;
         }
 

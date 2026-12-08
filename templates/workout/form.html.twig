@@ -47,13 +47,23 @@
               id="workout-form"
               novalidate
               data-turbo="false"
-              data-controller="workout-exercises"
+              data-controller="workout-exercises unsaved-changes"
+              data-unsaved-changes-description-named-value="{{ 'workout.unsaved.description_named'|trans }}"
+              data-unsaved-changes-description-unnamed-value="{{ 'workout.unsaved.description_unnamed'|trans }}"
               data-workout-exercises-unit-reps-value="{{ 'workout.exercises.unit_reps'|trans }}"
               data-workout-exercises-unit-weight-value="{{ unit_weight }}"
               data-workout-exercises-column-set-value="{{ 'workout.exercises.column_set'|trans }}"
               data-workout-exercises-column-reps-value="{{ 'workout.exercises.column_reps'|trans }}"
               data-workout-exercises-column-weight-value="{{ 'workout.exercises.column_weight'|trans }}"
               data-workout-exercises-add-set-value="{{ 'workout.exercises.add_set'|trans }}"
+              data-workout-exercises-autofill-hint-value="{{ 'workout.helper.autofill_hint'|trans }}"
+              data-workout-exercises-autofilled-notice-value="{{ 'workout.helper.autofilled_notice'|trans }}"
+              data-workout-exercises-warning-title-value="{{ 'workout.warning.title'|trans }}"
+              data-workout-exercises-warning-weight-value="{{ 'workout.warning.weight'|trans }}"
+              data-workout-exercises-warning-reps-value="{{ 'workout.warning.reps'|trans }}"
+              data-workout-exercises-warning-confirm-value="{{ 'workout.warning.confirm_value'|trans }}"
+              data-workout-exercises-warning-fix-value="{{ 'workout.warning.fix_value'|trans }}"
+              data-workout-exercises-warning-confirmed-state-value="{{ 'workout.warning.confirmed_state'|trans }}"
               data-workout-exercises-remove-exercise-aria-value="{{ 'workout.exercises.remove_exercise_aria'|trans }}"
               data-workout-exercises-remove-set-aria-value="{{ 'workout.exercises.remove_set_aria'|trans }}"
               data-workout-exercises-reps-label-value="{{ 'workout.exercises.reps_label'|trans }}"
@@ -84,9 +94,28 @@
               data-workout-exercises-summary-weight-missing-value="{{ 'workout.summary.weight_missing'|trans }}"
               data-workout-exercises-summary-weight-negative-value="{{ 'workout.summary.weight_negative'|trans }}"
               data-workout-exercises-summary-exercise-set-value="{{ 'workout.summary.exercise_set'|trans }}"
-              data-action="submit->workout-exercises#handleSubmit">
+              data-action="submit->workout-exercises#handleSubmit submit->unsaved-changes#handleSubmit input->unsaved-changes#markDirty change->unsaved-changes#markDirty workout:changed->unsaved-changes#markDirty">
 
             <input type="hidden" name="_csrf_token" value="{{ csrf_token(csrf_id) }}">
+            <input type="hidden"
+                   name="confirm_unusual"
+                   value="0"
+                   data-workout-exercises-target="confirmUnusualInput">
+
+            {% if needs_unusual_confirmation %}
+                <div class="ui-notice ui-notice--warning workout-server-warning" role="status">
+                    <strong>{{ 'workout.warning.title'|trans }}</strong>
+                    <p>{{ 'workout.warning.server_notice'|trans }}</p>
+                    <div class="workout-server-warning-actions">
+                        <button class="workout-btn workout-btn--primary"
+                                type="submit"
+                                name="confirm_unusual"
+                                value="1">
+                            {{ 'workout.warning.server_confirm_submit'|trans }}
+                        </button>
+                    </div>
+                </div>
+            {% endif %}
 
             <div class="workout-error-summary"
                  role="alert"
@@ -153,19 +182,31 @@
             {% include 'workout/_exercises_editor.html.twig' %}
 
             <div class="workout-action-bar">
-                <div class="workout-action-status" data-workout-exercises-target="statusArea">
-                    {% if summary_items is not empty %}
-                        {% set errorCount = summary_items|length %}
-                        <span class="workout-status-pill workout-status-pill--error">
-                            {% if errorCount == 1 %}
-                                {{ 'workout.summary.badge_one'|trans }}
-                            {% elseif errorCount >= 2 and errorCount <= 4 %}
-                                {{ 'workout.summary.badge_few'|trans({'%count%': errorCount}) }}
-                            {% else %}
-                                {{ 'workout.summary.badge_many'|trans({'%count%': errorCount}) }}
-                            {% endif %}
-                        </span>
-                    {% endif %}
+                <div class="workout-action-status">
+                    <span class="workout-status-pill workout-status-pill--unsaved"
+                          data-unsaved-changes-target="badge"
+                          hidden>
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                             stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="9"/>
+                            <polyline points="12 7 12 12 15 15"/>
+                        </svg>
+                        {{ 'workout.unsaved.badge'|trans }}
+                    </span>
+                    <div data-workout-exercises-target="statusArea">
+                        {% if summary_items is not empty %}
+                            {% set errorCount = summary_items|length %}
+                            <span class="workout-status-pill workout-status-pill--error">
+                                {% if errorCount == 1 %}
+                                    {{ 'workout.summary.badge_one'|trans }}
+                                {% elseif errorCount >= 2 and errorCount <= 4 %}
+                                    {{ 'workout.summary.badge_few'|trans({'%count%': errorCount}) }}
+                                {% else %}
+                                    {{ 'workout.summary.badge_many'|trans({'%count%': errorCount}) }}
+                                {% endif %}
+                            </span>
+                        {% endif %}
+                    </div>
                 </div>
                 <div class="workout-action-buttons">
                     <a class="workout-btn" href="{{ path('app_dashboard') }}">{{ 'form.cancel'|trans }}</a>
@@ -181,6 +222,7 @@
 
             {% include 'workout/_exercise_picker_modal.html.twig' %}
             {% include 'workout/_delete_exercise_modal.html.twig' %}
+            {% include 'workout/_unsaved_changes_modal.html.twig' %}
         </form>
     </div>
 {% endblock %}

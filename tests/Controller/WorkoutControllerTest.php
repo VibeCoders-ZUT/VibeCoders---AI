@@ -219,4 +219,71 @@ class WorkoutControllerTest extends WebTestCase
         $created = json_decode((string) $client->getResponse()->getContent(), true, 8, JSON_THROW_ON_ERROR);
         self::assertSame('Rozpiętki na maszynie', $created['name']);
     }
+
+    public function testUnusualValuesPromptConfirmationWithoutBlockingSave(): void
+    {
+        $client = static::createClient();
+        $em = $this->resetDatabase($client);
+
+        $user = (new User())->setEmail('heavy@example.com')->setPassword('hashed');
+        $bench = (new Exercise())->setName('Wyciskanie sztangi')->setMuscleGroup('Klatka piersiowa');
+        $em->persist($user);
+        $em->persist($bench);
+        $em->flush();
+
+        $client->loginUser($user);
+        $crawler = $client->request('GET', '/dashboard/workouts/new');
+        self::assertStringContainsString('unsaved-changes', (string) $client->getResponse()->getContent());
+        self::assertSame(1, $crawler->filter('[data-unsaved-changes-target="modal"]')->count());
+
+        $csrfToken = (string) $crawler->filter('#workout-form input[name="_csrf_token"]')->attr('value');
+
+        // 1. Wysłanie nietypowych wartości (>300 kg, >50 powt.) bez potwierdzenia -> ostrzeżenie, bez zapisu
+        $client->request('POST', '/dashboard/workouts/new', [
+            '_csrf_token' => $csrfToken,
+            'name' => 'Rekordy',
+            'date' => '2026-11-26',
+            'confirm_unusual' => '0',
+            'exercises' => [
+                [
+                    'exercise_id' => $bench->getId(),
+                    'sets' => [
+                        ['repetitions' => '60', 'weight' => '320'],
+                    ],
+                ],
+            ],
+        ]);
+
+        self::assertResponseIsSuccessful();
+        $warningContent = (string) $client->getResponse()->getContent();
+        self::assertStringContainsString('Nietypowa wartość.', $warningContent);
+        self::assertStringContainsString('320 kg', $warningContent);
+        self::assertStringContainsString('Ponad 50 powtórzeń', $warningContent);
+        self::assertSame(0, (int) $em->getConnection()->fetchOne('SELECT COUNT(*) FROM workout'));
+
+        // 2. Wysłanie z potwierdzeniem (confirm_unusual=1) -> zapis bez blokowania (BUŻ-2)
+        $client->request('POST', '/dashboard/workouts/new', [
+            '_csrf_token' => $csrfToken,
+            'name' => 'Rekordy',
+            'date' => '2026-11-26',
+            'confirm_unusual' => '1',
+            'exercises' => [
+                [
+                    'exercise_id' => $bench->getId(),
+                    'sets' => [
+                        ['repetitions' => '60', 'weight' => '320'],
+                    ],
+                ],
+            ],
+        ]);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_SEE_OTHER);
+        $em->clear();
+
+        $workouts = $em->getRepository(Workout::class)->findAll();
+        self::assertCount(1, $workouts);
+        $set = $workouts[0]->getWorkoutExercises()->first()->getExerciseSets()->first();
+        self::assertSame(60, $set->getRepetitions());
+        self::assertSame(320.0, $set->getWeight());
+    }
 }
