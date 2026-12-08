@@ -1,0 +1,30 @@
+{# Pokazuje historię albo podgląd treningu w tle. Atrybut inert blokuje klikanie i klawisz Tab po tle, gdy okno jest otwarte. #}
+{% extends from_history ? 'workout/history.html.twig' : 'workout/show.html.twig' %}
+
+{% block layout_attributes %} inert{% endblock %}
+{# Wczytuje skrypt, który pozwala zamknąć okno klawiszem Escape. #}
+{% block javascripts %}
+    <script defer src="{{ asset('delete-dialog.js') }}"></script>
+{% endblock %}
+{# Wstawia wspólne okno potwierdzenia z tytułem, adresem powrotu i adresem, na który formularz wyśle żądanie usunięcia. #}
+{% block overlay %}
+    {% embed 'components/_delete_dialog.html.twig' with {
+        title: 'workout.delete.title',
+        cancel_url: cancel_url,
+        action_url: action_url,
+        csrf_id: csrf_id,
+        submit_label: 'workout.delete.submit',
+        form_error: delete_error
+    } %}
+        {# Opisuje, co zostanie usunięte, i ostrzega, że operacji nie można cofnąć. #}
+        {% block dialog_description %}
+            {{ 'workout.delete.description'|trans({
+                '%name%': workout.name,
+                '%date%': workout.date|date('d.m.Y'),
+                '%exercises%': workout.workoutExercises|length,
+                '%sets%': workout.totalSetsCount
+            }) }}
+            <strong>{{ 'workout.delete.irreversible'|trans }}</strong>
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

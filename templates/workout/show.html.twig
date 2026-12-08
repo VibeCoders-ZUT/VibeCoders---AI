@@ -1,0 +1,132 @@
+{% extends 'base.html.twig' %}
+{% import 'components/_form.html.twig' as ui %}
+
+{# Poprawna polska odmiana: 1 seria, 2–4 serie, 5–21 serii, 22–24 serie, 12–14 serii. #}
+{% macro sets_label(count) %}
+    {%- set last_digit = count % 10 -%}
+    {%- set last_two = count % 100 -%}
+    {%- set form = count == 1 ? 'one' : (last_digit >= 2 and last_digit <= 4 and (last_two < 12 or last_two > 14) ? 'few' : 'many') -%}
+    {{- ('workout.exercises.sets_' ~ form)|trans({'%count%': count}) -}}
+{% endmacro %}
+
+{% block title %}{{ 'workout.show.page_title'|trans }}{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/workouts.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/workout-details.css') }}">
+{% endblock %}
+
+{% block main_attributes %} class="site-shell workout-main"{% endblock %}
+
+{% block body %}
+    {% set exercises = workout.workoutExercises %}
+    <div class="workout-container">
+        <a class="workout-back-link" href="{{ path('app_workout_history') }}">
+            <span aria-hidden="true">←</span> {{ 'workout.show.back'|trans }}
+        </a>
+
+        <header class="workout-page-header">
+            <div class="workout-page-header-copy">
+                <p class="workout-eyebrow">
+                    {{ 'workout.show.eyebrow'|trans({
+                        '%weekday%': workout.date|pl_weekday,
+                        '%date%': workout.date|date('d.m.Y')
+                    }) }}
+                </p>
+                <h1>{{ workout.name }}</h1>
+            </div>
+            <div class="workout-detail-actions">
+                <a class="workout-btn" href="{{ path('app_workout_edit', {id: workout.id}) }}">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/>
+                    </svg>
+                    {{ 'workout.show.edit'|trans }}
+                </a>
+                <a class="workout-btn workout-btn--danger-outline" href="{{ path('app_workout_delete', {id: workout.id}) }}">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg>
+                    {{ 'workout.show.delete'|trans }}
+                </a>
+            </div>
+        </header>
+
+        {% for message in app.flashes('workout_success') %}
+            {{ ui.notice(message, 'success') }}
+        {% endfor %}
+
+        <dl class="workout-metrics">
+            <div class="workout-metric">
+                <dt>{{ 'workout.show.metric_date'|trans }}</dt>
+                <dd>{{ workout.date|date('d.m.Y') }}</dd>
+            </div>
+            <div class="workout-metric">
+                <dt>{{ 'workout.show.metric_exercises'|trans }}</dt>
+                <dd>{{ exercises|length }}</dd>
+            </div>
+            <div class="workout-metric">
+                <dt>{{ 'workout.show.metric_sets'|trans }}</dt>
+                <dd>{{ workout.totalSetsCount }}</dd>
+            </div>
+            <div class="workout-metric">
+                <dt>{{ 'workout.show.metric_volume'|trans }}</dt>
+                <dd>{{ workout.totalVolume|pl_number }} <small>kg</small></dd>
+            </div>
+        </dl>
+
+        {% if exercises is empty %}
+            <div class="workout-empty-state">
+                <strong>{{ 'workout.show.no_exercises'|trans }}</strong>
+                <p>{{ 'workout.show.no_exercises_hint'|trans }}</p>
+                <a class="workout-btn workout-btn--primary" href="{{ path('app_workout_edit', {id: workout.id}) }}">
+                    {{ 'workout.show.edit'|trans }}
+                </a>
+            </div>
+        {% else %}
+            <div class="workout-detail-grid">
+                {% for entry in exercises %}
+                    {% set sets = entry.exerciseSets %}
+                    <section class="workout-info-card" aria-labelledby="exercise-{{ entry.id }}">
+                        <div class="workout-detail-card-head">
+                            <h2 id="exercise-{{ entry.id }}">{{ entry.exercise.name }}</h2>
+                            {% if entry.exercise.muscleGroup %}
+                                <span class="workout-detail-tag">{{ entry.exercise.muscleGroup }}</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="workout-set-table-wrap">
+                        <table class="workout-set-table">
+                            <caption class="sr-only">
+                                {{ 'workout.show.sets_caption'|trans({'%exercise%': entry.exercise.name}) }}
+                            </caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">{{ 'workout.exercises.column_set'|trans }}</th>
+                                    <th scope="col" class="is-number">{{ 'workout.exercises.column_reps'|trans }}</th>
+                                    <th scope="col" class="is-number">{{ 'workout.exercises.column_weight'|trans }}</th>
+                                    <th scope="col" class="is-number">{{ 'workout.history.column_volume'|trans }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for set in sets %}
+                                    <tr>
+                                        <th scope="row">{{ 'workout.show.set_number'|trans({'%number%': set.setNumber}) }}</th>
+                                        <td class="is-number">{{ set.repetitions }}</td>
+                                        <td class="is-number">{{ set.weight|pl_number }}</td>
+                                        <td class="is-number">{{ set.volume|pl_number }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        </div>
+
+                        <p class="workout-detail-card-foot">
+                            <span>{{ _self.sets_label(sets|length) }}</span>
+                            <strong>{{ 'workout.show.exercise_total'|trans({'%volume%': entry.totalVolume|pl_number}) }}</strong>
+                        </p>
+                    </section>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

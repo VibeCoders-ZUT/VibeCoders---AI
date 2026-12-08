@@ -109,6 +109,17 @@ class WorkoutService
     }
 
     /**
+     * Usuwa trening razem z jego ćwiczeniami i seriami w jednej transakcji (TRE-6, DAN-4, DAN-7).
+     */
+    public function deleteWorkout(Workout $workout): void
+    {
+        $this->entityManager->wrapInTransaction(function () use ($workout): void {
+            $this->entityManager->remove($workout);
+            $this->entityManager->flush();
+        });
+    }
+
+    /**
      * @param array<int|string, mixed> $exercisesInput
      */
     private function saveWorkout(
