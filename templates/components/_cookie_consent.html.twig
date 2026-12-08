@@ -1,0 +1,140 @@
+{% set consent = cookie_consent() %}
+{% set current_uri = app.request ? app.request.requestUri : path('app_home') %}
+
+{% if not consent.has_decision %}
+    <aside class="cookie-banner"
+           data-cookie-banner
+           aria-label="{{ 'cookies.banner_label'|trans }}">
+        <div class="site-shell cookie-banner-inner">
+            <div class="cookie-banner-copy">
+                <p class="cookie-banner-title">{{ 'cookies.banner_title'|trans }}</p>
+                <p class="cookie-banner-text">
+                    {{ 'cookies.banner_text'|trans }}
+                    <a class="cookie-banner-link" href="{{ path('app_privacy_policy') }}">{{ 'footer.privacy_policy'|trans }}</a>.
+                </p>
+            </div>
+            <form class="cookie-banner-actions" method="post" action="{{ path('app_cookie_consent') }}" data-cookie-form>
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('cookie_consent') }}">
+                <input type="hidden" name="return_to" value="{{ current_uri }}">
+                <button class="cookie-btn" type="submit" name="action" value="reject_optional">
+                    {{ 'cookies.action.reject_optional'|trans }}
+                </button>
+                <button class="cookie-btn" type="button" data-cookie-open-modal>
+                    {{ 'cookies.action.customize'|trans }}
+                </button>
+                <button class="cookie-btn cookie-btn--primary" type="submit" name="action" value="accept_all">
+                    {{ 'cookies.action.accept_all'|trans }}
+                </button>
+            </form>
+        </div>
+    </aside>
+{% endif %}
+
+<div class="cookie-modal-overlay" data-cookie-modal-overlay hidden>
+    <dialog class="cookie-modal"
+            aria-modal="true"
+            aria-labelledby="cookie-modal-title"
+            aria-describedby="cookie-modal-description"
+            data-cookie-modal>
+        <div class="cookie-modal-toolbar">
+            <span class="cookie-modal-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5"/>
+                    <circle cx="8.5" cy="8.5" r="1"/>
+                    <circle cx="10.5" cy="15.5" r="1"/>
+                    <circle cx="15.5" cy="14.5" r="1"/>
+                </svg>
+            </span>
+            <button class="cookie-modal-close"
+                    type="button"
+                    data-cookie-close-modal
+                    aria-label="{{ 'form.close'|trans }}">×</button>
+        </div>
+
+        <h2 id="cookie-modal-title">{{ 'cookies.settings_title'|trans }}</h2>
+        <p class="cookie-modal-description" id="cookie-modal-description">{{ 'cookies.modal_description'|trans }}</p>
+        <p class="ui-notice ui-notice--error" role="alert" data-cookie-modal-error hidden></p>
+
+        <form method="post" action="{{ path('app_cookie_consent') }}" data-cookie-form>
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('cookie_consent') }}">
+            <input type="hidden" name="return_to" value="{{ current_uri }}">
+
+            <div class="cookie-option-list">
+                <div class="cookie-option">
+                    <div class="cookie-option-copy">
+                        <strong>{{ 'cookies.necessary.title'|trans }}</strong>
+                        <p>{{ 'cookies.necessary.description'|trans }}</p>
+                    </div>
+                    <div class="cookie-option-control">
+                        <span class="cookie-option-state">{{ 'cookies.state.always_on'|trans }}</span>
+                        <label class="cookie-switch cookie-switch--locked">
+                            <input type="checkbox" checked disabled aria-label="{{ 'cookies.necessary.title'|trans }}">
+                            <span class="cookie-switch-track" aria-hidden="true"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="cookie-option">
+                    <div class="cookie-option-copy">
+                        <label class="cookie-option-label" for="modal-cookie-analytics">{{ 'cookies.analytics.title'|trans }}</label>
+                        <p>{{ 'cookies.analytics.description'|trans }}</p>
+                    </div>
+                    <div class="cookie-option-control">
+                        <span class="cookie-option-state"
+                              data-cookie-state-for="modal-cookie-analytics"
+                              data-label-enabled="{{ 'cookies.state.enabled'|trans }}"
+                              data-label-disabled="{{ 'cookies.state.disabled'|trans }}">
+                            {{ consent.analytics ? 'cookies.state.enabled'|trans : 'cookies.state.disabled'|trans }}
+                        </span>
+                        <label class="cookie-switch">
+                            <input type="checkbox"
+                                   id="modal-cookie-analytics"
+                                   name="analytics"
+                                   value="1"
+                                   data-cookie-toggle="analytics"
+                                   {% if consent.analytics %}checked{% endif %}>
+                            <span class="cookie-switch-track" aria-hidden="true"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="cookie-option">
+                    <div class="cookie-option-copy">
+                        <label class="cookie-option-label" for="modal-cookie-functional">{{ 'cookies.functional.title'|trans }}</label>
+                        <p>{{ 'cookies.functional.description'|trans }}</p>
+                    </div>
+                    <div class="cookie-option-control">
+                        <span class="cookie-option-state"
+                              data-cookie-state-for="modal-cookie-functional"
+                              data-label-enabled="{{ 'cookies.state.enabled'|trans }}"
+                              data-label-disabled="{{ 'cookies.state.disabled'|trans }}">
+                            {{ consent.functional ? 'cookies.state.enabled'|trans : 'cookies.state.disabled'|trans }}
+                        </span>
+                        <label class="cookie-switch">
+                            <input type="checkbox"
+                                   id="modal-cookie-functional"
+                                   name="functional"
+                                   value="1"
+                                   data-cookie-toggle="functional"
+                                   {% if consent.functional %}checked{% endif %}>
+                            <span class="cookie-switch-track" aria-hidden="true"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="cookie-modal-actions">
+                <button class="cookie-btn" type="submit" name="action" value="reject_optional">
+                    {{ 'cookies.action.reject_optional'|trans }}
+                </button>
+                <button class="cookie-btn" type="submit" name="action" value="save">
+                    {{ 'cookies.action.save_choice'|trans }}
+                </button>
+                <button class="cookie-btn cookie-btn--primary" type="submit" name="action" value="accept_all">
+                    {{ 'cookies.action.accept_all'|trans }}
+                </button>
+            </div>
+        </form>
+    </dialog>
+</div>

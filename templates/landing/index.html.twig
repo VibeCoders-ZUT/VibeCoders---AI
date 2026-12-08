@@ -108,6 +108,9 @@
             <h2 id="landing-information">{{ 'landing.information'|trans }}</h2>
             <p>{{ 'landing.purpose'|trans }} {{ 'footer.disclaimer_details'|trans }}</p>
             <p>{{ 'footer.disclaimer'|trans }} {{ 'landing.consultation'|trans }}</p>
+            <div class="landing-actions landing-info-actions">
+                <a class="landing-button" href="{{ path('app_privacy_policy') }}">{{ 'footer.privacy_policy'|trans }}</a>
+            </div>
         </section>
     </div>
 {% endblock %}

@@ -1,7 +1,15 @@
-{# Wspólna stopka z informacją o przeznaczeniu aplikacji i automatycznie ustawianym rokiem. #}
+{# Wspólna stopka z informacją o przeznaczeniu aplikacji, linkami prawnymi i automatycznie ustawianym rokiem. #}
 <footer class="site-footer">
     <div class="site-shell site-footer-inner">
         <p><strong>{{ 'footer.disclaimer'|trans }}</strong> {{ 'footer.disclaimer_details'|trans }}</p>
-        <p>{{ 'app.copyright'|trans({'%year%': 'now'|date('Y')}) }}</p>
+        <div class="site-footer-meta">
+            <nav class="site-footer-links" aria-label="{{ 'privacy.eyebrow'|trans }}">
+                <a class="site-footer-link" href="{{ path('app_privacy_policy') }}">{{ 'footer.privacy_policy'|trans }}</a>
+                <a class="site-footer-link" href="{{ path('app_privacy_policy') }}#cookie-settings" data-cookie-open-modal>
+                    {{ 'footer.cookie_settings'|trans }}
+                </a>
+            </nav>
+            <p class="site-footer-copy">{{ 'app.copyright'|trans({'%year%': 'now'|date('Y')}) }}</p>
+        </div>
     </div>
 </footer>

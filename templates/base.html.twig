@@ -9,6 +9,8 @@
         <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
         {% block stylesheets %}{% endblock %}
         <link rel="stylesheet" href="{{ asset('styles/components.css') }}">
+        <link rel="stylesheet" href="{{ asset('styles/cookie-consent.css') }}">
+        <script defer src="{{ asset('cookie-consent.js') }}"></script>
         {% block javascripts %}{% endblock %}
 
         {% set frankenphp_hot_reload = app.request.server.get('FRANKENPHP_HOT_RELOAD') %}
@@ -28,5 +30,6 @@
             {% include 'layout/_footer.html.twig' %}
         </div>
         {% block overlay %}{% endblock %}
+        {% include 'components/_cookie_consent.html.twig' %}
     </body>
 </html>

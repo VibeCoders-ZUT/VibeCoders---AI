@@ -1,0 +1,230 @@
+{% extends 'base.html.twig' %}
+{% import 'components/_form.html.twig' as ui %}
+
+{% block title %}{{ 'privacy.page_title'|trans }}{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/privacy.css') }}">
+{% endblock %}
+
+{% block header %}
+    {% if app.user %}
+        {{ parent() }}
+    {% else %}
+        <header class="site-header">
+            <div class="site-shell site-header-inner">
+                <a class="site-brand" href="{{ path('app_home') }}">
+                    {{ 'app.wordmark'|trans }} <span aria-hidden="true">●</span>
+                </a>
+                <div class="privacy-header-actions">
+                    <a class="privacy-button" href="{{ path('app_login') }}">{{ 'login.sign_in'|trans }}</a>
+                    <a class="privacy-button privacy-button--primary" href="{{ path('app_register') }}">
+                        {{ 'registration.sign_up'|trans }}
+                    </a>
+                </div>
+            </div>
+        </header>
+    {% endif %}
+{% endblock %}
+
+{% block main_attributes %} class="site-shell privacy-main"{% endblock %}
+
+{% block body %}
+    <div class="privacy-container">
+        <header class="privacy-hero">
+            <p class="privacy-eyebrow">{{ 'privacy.eyebrow'|trans }}</p>
+            <h1>{{ 'privacy.title'|trans }}</h1>
+            <p class="privacy-lead">{{ 'privacy.lead'|trans }}</p>
+        </header>
+
+        <article class="privacy-card">
+            <section aria-labelledby="privacy-controller">
+                <h2 id="privacy-controller">{{ 'privacy.section.controller.title'|trans }}</h2>
+                <p>{{ 'privacy.section.controller.body'|trans }}</p>
+            </section>
+
+            <section aria-labelledby="privacy-data">
+                <h2 id="privacy-data">{{ 'privacy.section.data.title'|trans }}</h2>
+                <p>{{ 'privacy.section.data.intro'|trans }}</p>
+                <ul class="privacy-list">
+                    <li>{{ 'privacy.section.data.item_auth'|trans }}</li>
+                    <li>{{ 'privacy.section.data.item_profile'|trans }}</li>
+                    <li>{{ 'privacy.section.data.item_workouts'|trans }}</li>
+                    <li>{{ 'privacy.section.data.item_measurements'|trans }}</li>
+                </ul>
+            </section>
+
+            <section aria-labelledby="privacy-measurements">
+                <h2 id="privacy-measurements">{{ 'privacy.section.measurements.title'|trans }}</h2>
+                <p>{{ 'privacy.section.measurements.body'|trans }}</p>
+            </section>
+
+            <section aria-labelledby="privacy-rights">
+                <h2 id="privacy-rights">{{ 'privacy.section.rights.title'|trans }}</h2>
+                <ul class="privacy-list">
+                    <li>{{ 'privacy.section.rights.item_edit'|trans }}</li>
+                    <li>
+                        {{ 'privacy.section.rights.item_delete_before'|trans }}
+                        {% if app.user %}
+                            <a class="privacy-inline-link" href="{{ path('app_profile_edit') }}">{{ 'profile.title'|trans }}</a>
+                        {% else %}
+                            <strong>{{ 'profile.title'|trans }}</strong>
+                        {% endif %}
+                        {{ 'privacy.section.rights.item_delete_after'|trans }}
+                    </li>
+                    <li>{{ 'privacy.section.rights.item_cookies'|trans }}</li>
+                </ul>
+            </section>
+
+            <section aria-labelledby="privacy-cookies">
+                <h2 id="privacy-cookies">{{ 'privacy.section.cookies.title'|trans }}</h2>
+                <p>{{ 'privacy.section.cookies.intro'|trans }}</p>
+
+                <div class="privacy-table-wrap">
+                    <table class="privacy-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ 'privacy.table.name'|trans }}</th>
+                                <th scope="col">{{ 'privacy.table.purpose'|trans }}</th>
+                                <th scope="col">{{ 'privacy.table.type'|trans }}</th>
+                                <th scope="col">{{ 'privacy.table.expiry'|trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td data-label="{{ 'privacy.table.name'|trans }}"><code>PHPSESSID</code></td>
+                                <td data-label="{{ 'privacy.table.purpose'|trans }}">{{ 'privacy.cookie.session_purpose'|trans }}</td>
+                                <td data-label="{{ 'privacy.table.type'|trans }}">
+                                    <span class="privacy-badge privacy-badge--necessary">{{ 'privacy.table.type_necessary'|trans }}</span>
+                                </td>
+                                <td data-label="{{ 'privacy.table.expiry'|trans }}">{{ 'privacy.cookie.session_expiry'|trans }}</td>
+                            </tr>
+                            <tr>
+                                <td data-label="{{ 'privacy.table.name'|trans }}"><code>csrf_token</code></td>
+                                <td data-label="{{ 'privacy.table.purpose'|trans }}">{{ 'privacy.cookie.csrf_purpose'|trans }}</td>
+                                <td data-label="{{ 'privacy.table.type'|trans }}">
+                                    <span class="privacy-badge privacy-badge--necessary">{{ 'privacy.table.type_necessary'|trans }}</span>
+                                </td>
+                                <td data-label="{{ 'privacy.table.expiry'|trans }}">{{ 'privacy.cookie.csrf_expiry'|trans }}</td>
+                            </tr>
+                            <tr>
+                                <td data-label="{{ 'privacy.table.name'|trans }}"><code>cookie_consent</code></td>
+                                <td data-label="{{ 'privacy.table.purpose'|trans }}">{{ 'privacy.cookie.consent_purpose'|trans }}</td>
+                                <td data-label="{{ 'privacy.table.type'|trans }}">
+                                    <span class="privacy-badge privacy-badge--necessary">{{ 'privacy.table.type_necessary'|trans }}</span>
+                                </td>
+                                <td data-label="{{ 'privacy.table.expiry'|trans }}">{{ 'privacy.cookie.consent_expiry'|trans }}</td>
+                            </tr>
+                            <tr>
+                                <td data-label="{{ 'privacy.table.name'|trans }}"><code>wx_analytics</code></td>
+                                <td data-label="{{ 'privacy.table.purpose'|trans }}">{{ 'privacy.cookie.analytics_purpose'|trans }}</td>
+                                <td data-label="{{ 'privacy.table.type'|trans }}">
+                                    <span class="privacy-badge privacy-badge--optional">{{ 'privacy.table.type_optional'|trans }}</span>
+                                </td>
+                                <td data-label="{{ 'privacy.table.expiry'|trans }}">{{ 'privacy.cookie.analytics_expiry'|trans }}</td>
+                            </tr>
+                            <tr>
+                                <td data-label="{{ 'privacy.table.name'|trans }}"><code>wx_filters</code></td>
+                                <td data-label="{{ 'privacy.table.purpose'|trans }}">{{ 'privacy.cookie.filters_purpose'|trans }}</td>
+                                <td data-label="{{ 'privacy.table.type'|trans }}">
+                                    <span class="privacy-badge privacy-badge--optional">{{ 'privacy.table.type_optional'|trans }}</span>
+                                </td>
+                                <td data-label="{{ 'privacy.table.expiry'|trans }}">{{ 'privacy.cookie.filters_expiry'|trans }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </article>
+
+        <section class="privacy-card privacy-cookie-card" id="cookie-settings" aria-labelledby="cookie-settings-heading">
+            <h2 id="cookie-settings-heading">{{ 'cookies.settings_title'|trans }}</h2>
+            <p class="privacy-cookie-subtitle">{{ 'cookies.settings_subtitle'|trans }}</p>
+
+            {% for message in app.flashes('cookie_consent_saved') %}
+                {{ ui.notice(message, 'success') }}
+            {% endfor %}
+            {% for message in app.flashes('cookie_consent_error') %}
+                {{ ui.notice(message, 'error') }}
+            {% endfor %}
+
+            <form method="post" action="{{ path('app_cookie_consent') }}" data-cookie-form>
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('cookie_consent') }}">
+                <input type="hidden" name="return_to" value="{{ path('app_privacy_policy') }}#cookie-settings">
+
+                <div class="cookie-option-list">
+                    <div class="cookie-option">
+                        <div class="cookie-option-copy">
+                            <strong>{{ 'cookies.necessary.title'|trans }}</strong>
+                            <p>{{ 'cookies.necessary.description'|trans }}</p>
+                        </div>
+                        <div class="cookie-option-control">
+                            <span class="cookie-option-state">{{ 'cookies.state.always_on'|trans }}</span>
+                            <label class="cookie-switch cookie-switch--locked">
+                                <input type="checkbox" checked disabled aria-label="{{ 'cookies.necessary.title'|trans }}">
+                                <span class="cookie-switch-track" aria-hidden="true"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="cookie-option">
+                        <div class="cookie-option-copy">
+                            <label class="cookie-option-label" for="policy-cookie-analytics">{{ 'cookies.analytics.title'|trans }}</label>
+                            <p>{{ 'cookies.analytics.description'|trans }}</p>
+                        </div>
+                        <div class="cookie-option-control">
+                            <span class="cookie-option-state"
+                                  data-cookie-state-for="policy-cookie-analytics"
+                                  data-label-enabled="{{ 'cookies.state.enabled'|trans }}"
+                                  data-label-disabled="{{ 'cookies.state.disabled'|trans }}">
+                                {{ consent.analytics ? 'cookies.state.enabled'|trans : 'cookies.state.disabled'|trans }}
+                            </span>
+                            <label class="cookie-switch">
+                                <input type="checkbox"
+                                       id="policy-cookie-analytics"
+                                       name="analytics"
+                                       value="1"
+                                       data-cookie-toggle="analytics"
+                                       {% if consent.analytics %}checked{% endif %}>
+                                <span class="cookie-switch-track" aria-hidden="true"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="cookie-option">
+                        <div class="cookie-option-copy">
+                            <label class="cookie-option-label" for="policy-cookie-functional">{{ 'cookies.functional.title'|trans }}</label>
+                            <p>{{ 'cookies.functional.description'|trans }}</p>
+                        </div>
+                        <div class="cookie-option-control">
+                            <span class="cookie-option-state"
+                                  data-cookie-state-for="policy-cookie-functional"
+                                  data-label-enabled="{{ 'cookies.state.enabled'|trans }}"
+                                  data-label-disabled="{{ 'cookies.state.disabled'|trans }}">
+                                {{ consent.functional ? 'cookies.state.enabled'|trans : 'cookies.state.disabled'|trans }}
+                            </span>
+                            <label class="cookie-switch">
+                                <input type="checkbox"
+                                       id="policy-cookie-functional"
+                                       name="functional"
+                                       value="1"
+                                       data-cookie-toggle="functional"
+                                       {% if consent.functional %}checked{% endif %}>
+                                <span class="cookie-switch-track" aria-hidden="true"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="privacy-cookie-actions">
+                    <button class="privacy-button" type="submit" name="action" value="reject_optional">
+                        {{ 'cookies.action.reject_optional'|trans }}
+                    </button>
+                    <button class="privacy-button privacy-button--primary" type="submit" name="action" value="save">
+                        {{ 'cookies.action.save_settings'|trans }}
+                    </button>
+                </div>
+            </form>
+        </section>
+    </div>
+{% endblock %}
