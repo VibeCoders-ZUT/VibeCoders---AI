@@ -1,0 +1,268 @@
+/* Style formularza dodawania i edycji treningu – mobile first, zgodne z makietami Figma. */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.workout-main {
+    padding-block: 28px 56px;
+}
+
+.workout-container {
+    width: min(100%, 960px);
+    margin-inline: auto;
+    display: grid;
+    gap: 20px;
+}
+
+.workout-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    width: fit-content;
+    color: var(--muted);
+    font-size: .9375rem;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.workout-back-link:hover {
+    color: var(--ink);
+}
+
+.workout-page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.workout-page-header-copy {
+    display: grid;
+    gap: 6px;
+}
+
+.workout-eyebrow {
+    margin: 0;
+    color: var(--muted);
+    font-size: .8125rem;
+    font-weight: 600;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+}
+
+.workout-page-header h1 {
+    margin: 0;
+    font-size: clamp(2rem, 5vw, 2.75rem);
+    line-height: 1.08;
+    letter-spacing: -.045em;
+}
+
+.workout-lead {
+    margin: 0;
+    max-width: 66ch;
+    color: var(--muted);
+    font-size: 1rem;
+}
+
+.workout-error-summary {
+    padding: 16px 20px;
+    border: 1px solid #efc9c3;
+    border-radius: 16px;
+    background: #fff4f1;
+    color: var(--danger);
+}
+
+.workout-error-summary[hidden] {
+    display: none;
+}
+
+.workout-error-summary-title {
+    margin: 0 0 8px;
+    font-weight: 700;
+}
+
+.workout-error-summary-list {
+    margin: 0;
+    padding-left: 20px;
+    display: grid;
+    gap: 4px;
+    color: var(--ink);
+    font-size: .9375rem;
+}
+
+.workout-error-summary-list a {
+    color: var(--ink);
+    font-weight: 700;
+    text-underline-offset: 2px;
+}
+
+.workout-info-card {
+    padding: 20px;
+    border: 1px solid #e6e6e6;
+    border-radius: 20px;
+    background: #fff;
+    display: grid;
+    gap: 16px;
+}
+
+.workout-info-card h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    line-height: 1.25;
+    letter-spacing: -.02em;
+}
+
+.workout-info-grid {
+    display: grid;
+    gap: 16px;
+}
+
+.workout-field {
+    display: grid;
+    gap: 6px;
+    align-content: start;
+}
+
+.workout-field-label {
+    display: block;
+    font-size: .875rem;
+    font-weight: 600;
+}
+
+.workout-field input {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 1px solid #d3d3d8;
+    border-radius: 12px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+}
+
+.workout-field input[aria-invalid="true"] {
+    border-color: var(--danger);
+    background: #fffaf9;
+}
+
+.workout-field-hint {
+    margin: 0;
+    color: var(--muted);
+    font-size: .8125rem;
+}
+
+.workout-action-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 20px;
+    padding: 16px 20px;
+    border: 1px solid #e6e6e6;
+    border-radius: 20px;
+    background: #fff;
+}
+
+.workout-action-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.workout-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: .875rem;
+    font-weight: 600;
+}
+
+.workout-status-pill--error {
+    background: #f3f3f5;
+    color: var(--ink);
+}
+
+.workout-action-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+}
+
+.workout-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 20px;
+    border: 1px solid #c9c9c9;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--ink);
+    font: 600 .9375rem/1.3 Inter, system-ui, sans-serif;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.workout-btn svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+}
+
+.workout-btn:hover {
+    background: #f0f0f2;
+}
+
+.workout-btn--primary {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: #fff;
+}
+
+.workout-btn--primary:hover {
+    background: #303030;
+}
+
+@media (max-width: 767px) {
+    .workout-action-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .workout-action-buttons {
+        margin-left: 0;
+        flex-direction: column-reverse;
+    }
+}
+
+@media (min-width: 768px) {
+    .workout-main {
+        padding-block: 36px 64px;
+    }
+
+    .workout-info-card {
+        padding: 24px;
+    }
+
+    .workout-info-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

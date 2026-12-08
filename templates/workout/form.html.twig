@@ -1,0 +1,126 @@
+{% extends 'base.html.twig' %}
+{% import 'components/_form.html.twig' as ui %}
+
+{% block title %}
+    {{ (is_edit ? 'workout.edit.page_title' : 'workout.new.page_title')|trans }}
+{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/workouts.css') }}">
+{% endblock %}
+
+{% block main_attributes %} class="site-shell workout-main"{% endblock %}
+
+{% block body %}
+    <div class="workout-container">
+        <a class="workout-back-link" href="{{ path('app_dashboard') }}">
+            <span aria-hidden="true">←</span> {{ 'dashboard.menu'|trans }}
+        </a>
+
+        <header class="workout-page-header">
+            <div class="workout-page-header-copy">
+                <p class="workout-eyebrow">
+                    {{ (is_edit ? 'workout.edit.eyebrow' : 'workout.new.eyebrow')|trans }}
+                </p>
+                <h1>{{ (is_edit ? 'workout.edit.title' : 'workout.new.title')|trans }}</h1>
+                <p class="workout-lead">
+                    {{ (is_edit ? 'workout.edit.lead' : 'workout.new.lead')|trans }}
+                </p>
+            </div>
+        </header>
+
+        {% for message in app.flashes('workout_success') %}
+            {{ ui.notice(message, 'success') }}
+        {% endfor %}
+        {% for message in app.flashes('workout_error') %}
+            {{ ui.notice(message, 'error') }}
+        {% endfor %}
+
+        {{ ui.notice(error) }}
+
+        {% if summary_items is not empty %}
+            <div class="workout-error-summary" role="alert" tabindex="-1">
+                <p class="workout-error-summary-title">
+                    {% set count = summary_items|length %}
+                    {% if count == 1 %}
+                        {{ 'workout.summary.heading_one'|trans }}
+                    {% elseif count >= 2 and count <= 4 %}
+                        {{ 'workout.summary.heading_few'|trans({'%count%': count}) }}
+                    {% else %}
+                        {{ 'workout.summary.heading_many'|trans({'%count%': count}) }}
+                    {% endif %}
+                </p>
+                <ul class="workout-error-summary-list">
+                    {% for item in summary_items %}
+                        <li>
+                            <a href="#{{ item.target }}">{{ item.label_key|trans(item.label_params) }}</a>
+                            – {{ item.message_key|trans }}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+        <form method="post" action="{{ action_url }}" id="workout-form" novalidate data-turbo="false">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token(csrf_id) }}">
+
+            <section class="workout-info-card" aria-labelledby="workout-info-heading">
+                <h2 id="workout-info-heading">{{ 'workout.info.heading'|trans }}</h2>
+
+                <div class="workout-info-grid">
+                    <div class="workout-field">
+                        {{ ui.label('workout-name', 'workout.field.name', required: true, class: 'workout-field-label') }}
+                        <input type="text"
+                               id="workout-name"
+                               name="name"
+                               value="{{ name }}"
+                               maxlength="255"
+                               placeholder="{{ 'workout.field.name_placeholder'|trans }}"
+                               required
+                               {{ ui.field_attributes('workout-name', field_errors.name|default(null)) }}>
+                        {{ ui.field_error('workout-name', field_errors.name|default(null)) }}
+                    </div>
+
+                    <div class="workout-field">
+                        {{ ui.label('workout-date', 'workout.field.date', required: true, class: 'workout-field-label') }}
+                        <input type="date"
+                               id="workout-date"
+                               name="date"
+                               value="{{ date }}"
+                               required
+                               {{ ui.field_attributes('workout-date', field_errors.date|default(null), 'workout-date-hint') }}>
+                        {{ ui.field_error('workout-date', field_errors.date|default(null)) }}
+                        <p class="workout-field-hint" id="workout-date-hint">{{ 'workout.field.date_hint'|trans }}</p>
+                    </div>
+                </div>
+            </section>
+
+            <div class="workout-action-bar">
+                <div class="workout-action-status">
+                    {% if summary_items is not empty %}
+                        {% set errorCount = summary_items|length %}
+                        <span class="workout-status-pill workout-status-pill--error">
+                            {% if errorCount == 1 %}
+                                {{ 'workout.summary.badge_one'|trans }}
+                            {% elseif errorCount >= 2 and errorCount <= 4 %}
+                                {{ 'workout.summary.badge_few'|trans({'%count%': errorCount}) }}
+                            {% else %}
+                                {{ 'workout.summary.badge_many'|trans({'%count%': errorCount}) }}
+                            {% endif %}
+                        </span>
+                    {% endif %}
+                </div>
+                <div class="workout-action-buttons">
+                    <a class="workout-btn" href="{{ path('app_dashboard') }}">{{ 'form.cancel'|trans }}</a>
+                    <button class="workout-btn workout-btn--primary" type="submit">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                             stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 6 9 17l-5-5"/>
+                        </svg>
+                        {{ 'workout.action.save'|trans }}
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+{% endblock %}
