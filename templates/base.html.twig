@@ -21,7 +21,7 @@
     <body>
         <div class="site-page"{% block layout_attributes %}{% endblock %}>
             <a class="site-skip" href="#main-content">{{ 'navigation.skip_to_content'|trans }}</a>
-            {% include 'layout/_header.html.twig' %}
+            {% block header %}{% include 'layout/_header.html.twig' %}{% endblock %}
             <main id="main-content" tabindex="-1"{% block main_attributes %}{% endblock %}>
                 {% block body %}{% endblock %}
             </main>

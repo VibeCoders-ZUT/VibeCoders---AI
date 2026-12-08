@@ -30,7 +30,7 @@ Obecny zestaw zależności wymaga PHP 8.4.1 lub nowszego, rozszerzeń `pdo_sqlit
    php -S 127.0.0.1:8000 -t public public/index.php
    ```
 
-   Otwórz [ekran logowania](http://127.0.0.1:8000/login). Nową bazę z katalogiem możesz też utworzyć poleceniem `sqlite3 -bail var/data.db < database/install.sql` uruchomionym z katalogu projektu.
+   Otwórz [stronę główną](http://127.0.0.1:8000/). W środowisku deweloperskim możesz też otworzyć [wykres na przykładowych danych](http://127.0.0.1:8000/demo/wykres). Nową bazę z katalogiem możesz utworzyć poleceniem `sqlite3 -bail var/data.db < database/install.sql` uruchomionym z katalogu projektu.
 
 ## Testy
 
