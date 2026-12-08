@@ -10,7 +10,7 @@
                 {% include 'layout/_navigation.html.twig' with {nav_class: 'site-nav-mobile'} %}
             </details>
         {% else %}
-            <span class="site-brand">{{ 'app.wordmark'|trans }} <span aria-hidden="true">●</span></span>
+            <a class="site-brand" href="{{ path('app_home') }}">{{ 'app.wordmark'|trans }} <span aria-hidden="true">●</span></a>
         {% endif %}
     </div>
 </header>
