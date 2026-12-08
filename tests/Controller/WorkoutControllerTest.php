@@ -2,6 +2,7 @@
 
 namespace App\Tests\Controller;
 
+use App\Entity\Exercise;
 use App\Entity\User;
 use App\Entity\Workout;
 use DateTimeImmutable;
@@ -142,5 +143,80 @@ class WorkoutControllerTest extends WebTestCase
         $client->request('GET', '/dashboard/workouts/' . $workout->getId() . '/edit');
 
         self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+    }
+
+    public function testCreateAndEditWorkoutWithExercisesSetsAndNegativeValidation(): void
+    {
+        $client = static::createClient();
+        $em = $this->resetDatabase($client);
+
+        $user = (new User())->setEmail('sets@example.com')->setPassword('hashed');
+        $bench = (new Exercise())->setName('Wyciskanie sztangi')->setMuscleGroup('Klatka piersiowa');
+        $em->persist($user);
+        $em->persist($bench);
+        $em->flush();
+
+        $client->loginUser($user);
+        $crawler = $client->request('GET', '/dashboard/workouts/new');
+        $csrfToken = (string) $crawler->filter('#workout-form input[name="_csrf_token"]')->attr('value');
+
+        // Próba zapisu ujemnych wartości -> 422 i nic nie trafia do bazy
+        $client->request('POST', '/dashboard/workouts/new', [
+            '_csrf_token' => $csrfToken,
+            'name' => 'Push',
+            'date' => '2026-11-26',
+            'exercises' => [
+                [
+                    'exercise_id' => $bench->getId(),
+                    'sets' => [
+                        ['repetitions' => '-4', 'weight' => '-82,5'],
+                    ],
+                ],
+            ],
+        ]);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        $content = (string) $client->getResponse()->getContent();
+        self::assertStringContainsString('Liczba powtórzeń nie może być ujemna', $content);
+        self::assertStringContainsString('Obciążenie nie może być ujemne', $content);
+        self::assertSame(0, (int) $em->getConnection()->fetchOne('SELECT COUNT(*) FROM workout'));
+
+        // Poprawny zapis w jednej transakcji
+        $client->request('POST', '/dashboard/workouts/new', [
+            '_csrf_token' => $csrfToken,
+            'name' => 'Push – klatka',
+            'date' => '2026-11-26',
+            'exercises' => [
+                [
+                    'exercise_id' => $bench->getId(),
+                    'sets' => [
+                        ['repetitions' => '8', 'weight' => '80'],
+                        ['repetitions' => '6', 'weight' => '82,5'],
+                    ],
+                ],
+            ],
+        ]);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_SEE_OTHER);
+        $em->clear();
+
+        $workouts = $em->getRepository(Workout::class)->findAll();
+        self::assertCount(1, $workouts);
+        self::assertCount(1, $workouts[0]->getWorkoutExercises());
+        self::assertSame(2, $workouts[0]->getTotalSetsCount());
+
+        // Szybkie dodanie własnego ćwiczenia z modala
+        $editCrawler = $client->request('GET', '/dashboard/workouts/' . $workouts[0]->getId() . '/edit');
+        $quickCsrf = (string) $editCrawler->filter('[data-quick-create-csrf]')->attr('data-quick-create-csrf');
+
+        $client->request('POST', '/dashboard/workouts/exercises/quick-create', [
+            '_csrf_token' => $quickCsrf,
+            'name' => 'Rozpiętki na maszynie',
+            'muscle_group' => 'Klatka piersiowa',
+        ], [], ['HTTP_ACCEPT' => 'application/json', 'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_CREATED);
+        $created = json_decode((string) $client->getResponse()->getContent(), true, 8, JSON_THROW_ON_ERROR);
+        self::assertSame('Rozpiętki na maszynie', $created['name']);
     }
 }

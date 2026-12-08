@@ -1,0 +1,150 @@
+{# Sekcja ćwiczeń i serii wewnątrz formularza treningu (WBS 4.2.3). #}
+<section class="workout-exercises-section" aria-labelledby="workout-exercises-heading">
+    <div class="workout-section-header">
+        <h2 id="workout-exercises-heading">{{ 'workout.exercises.heading'|trans }}</h2>
+        <span class="workout-section-hint">{{ 'workout.exercises.subtitle'|trans }}</span>
+    </div>
+
+    <div class="workout-exercise-list" data-workout-exercises-target="list">
+        {% for exercise in exercises_data %}
+            {% set eIdx = loop.index0 %}
+            <article class="workout-exercise-card"
+                     id="workout-exercise-{{ eIdx }}"
+                     data-exercise-card
+                     data-exercise-index="{{ eIdx }}"
+                     data-exercise-id="{{ exercise.exercise_id }}"
+                     data-exercise-name="{{ exercise.exercise_name }}">
+                <input type="hidden"
+                       name="exercises[{{ eIdx }}][exercise_id]"
+                       value="{{ exercise.exercise_id }}"
+                       data-field-name="exercise_id">
+
+                <header class="workout-exercise-card-header">
+                    <div class="workout-exercise-identity">
+                        <span class="workout-exercise-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                 stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M2 12h2m4 0h8m4 0h2"/>
+                                <rect x="4" y="6" width="4" height="12" rx="1"/>
+                                <rect x="16" y="6" width="4" height="12" rx="1"/>
+                            </svg>
+                        </span>
+                        <div>
+                            <h3 class="workout-exercise-name">{{ exercise.exercise_name }}</h3>
+                            {% if exercise.muscle_group %}
+                                <p class="workout-exercise-group">{{ exercise.muscle_group }}</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <button class="workout-icon-btn workout-icon-btn--danger"
+                            type="button"
+                            data-action="workout-exercises#requestRemoveExercise"
+                            aria-label="{{ 'workout.exercises.remove_exercise_aria'|trans }}: {{ exercise.exercise_name }}">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/>
+                        </svg>
+                    </button>
+                </header>
+
+                {% if field_errors['exercises.' ~ eIdx ~ '.sets'] is defined %}
+                    <p class="ui-field-error">{{ field_errors['exercises.' ~ eIdx ~ '.sets']|trans }}</p>
+                {% endif %}
+
+                <div class="workout-sets-header" aria-hidden="true">
+                    <span>{{ 'workout.exercises.column_set'|trans }}</span>
+                    <span>{{ 'workout.exercises.column_reps'|trans }}</span>
+                    <span>{{ 'workout.exercises.column_weight'|trans }}</span>
+                    <span></span>
+                </div>
+
+                <div class="workout-sets-list" data-sets-list>
+                    {% for set in exercise.sets %}
+                        {% set sIdx = loop.index0 %}
+                        {% set setNum = loop.index %}
+                        {% set repsKey = 'exercises.' ~ eIdx ~ '.sets.' ~ sIdx ~ '.repetitions' %}
+                        {% set weightKey = 'exercises.' ~ eIdx ~ '.sets.' ~ sIdx ~ '.weight' %}
+                        {% set repsError = field_errors[repsKey]|default(null) %}
+                        {% set weightError = field_errors[weightKey]|default(null) %}
+                        <div class="workout-set-group" data-set-row>
+                            <div class="workout-set-row">
+                                <span class="workout-set-badge" data-set-number>{{ setNum }}</span>
+
+                                <div class="workout-input-wrap">
+                                    <label class="sr-only" for="exercise-{{ eIdx }}-set-{{ sIdx }}-repetitions">
+                                        {{ 'workout.exercises.reps_label'|trans({'%number%': setNum}) }}
+                                    </label>
+                                    <input type="text"
+                                           inputmode="numeric"
+                                           id="exercise-{{ eIdx }}-set-{{ sIdx }}-repetitions"
+                                           name="exercises[{{ eIdx }}][sets][{{ sIdx }}][repetitions]"
+                                           value="{{ set.repetitions }}"
+                                           data-set-field="repetitions"
+                                           data-action="input->workout-exercises#handleSetInput"
+                                           {% if repsError %}aria-invalid="true" aria-describedby="exercise-{{ eIdx }}-set-{{ sIdx }}-repetitions-error"{% endif %}
+                                           required>
+                                    <span class="workout-input-unit" aria-hidden="true">{{ 'workout.exercises.unit_reps'|trans }}</span>
+                                </div>
+
+                                <div class="workout-input-wrap">
+                                    <label class="sr-only" for="exercise-{{ eIdx }}-set-{{ sIdx }}-weight">
+                                        {{ 'workout.exercises.weight_label'|trans({'%number%': setNum}) }}
+                                    </label>
+                                    <input type="text"
+                                           inputmode="decimal"
+                                           id="exercise-{{ eIdx }}-set-{{ sIdx }}-weight"
+                                           name="exercises[{{ eIdx }}][sets][{{ sIdx }}][weight]"
+                                           value="{{ set.weight }}"
+                                           data-set-field="weight"
+                                           data-action="input->workout-exercises#handleSetInput"
+                                           {% if weightError %}aria-invalid="true" aria-describedby="exercise-{{ eIdx }}-set-{{ sIdx }}-weight-error"{% endif %}
+                                           required>
+                                    <span class="workout-input-unit" aria-hidden="true">{{ unit_weight }}</span>
+                                </div>
+
+                                <button class="workout-icon-btn workout-icon-btn--danger"
+                                        type="button"
+                                        data-action="workout-exercises#removeSet"
+                                        aria-label="{{ 'workout.exercises.remove_set_aria'|trans }} {{ setNum }}">
+                                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/>
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <div class="workout-set-feedback" data-set-feedback>
+                                {% if repsError %}
+                                    <p class="ui-field-error" id="exercise-{{ eIdx }}-set-{{ sIdx }}-repetitions-error">{{ repsError|trans }}</p>
+                                {% endif %}
+                                {% if weightError %}
+                                    <p class="ui-field-error" id="exercise-{{ eIdx }}-set-{{ sIdx }}-weight-error">{{ weightError|trans }}</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="workout-exercise-footer">
+                    <button class="workout-btn workout-btn--sm"
+                            type="button"
+                            data-action="workout-exercises#addSet">
+                        <span aria-hidden="true">+</span> {{ 'workout.exercises.add_set'|trans }}
+                    </button>
+                </div>
+            </article>
+        {% endfor %}
+    </div>
+
+    <p class="workout-empty-state"
+       data-workout-exercises-target="emptyState"
+       {% if exercises_data is not empty %}hidden{% endif %}>
+        {{ 'workout.exercises.empty'|trans }}
+    </p>
+
+    <button class="workout-add-exercise-btn"
+            type="button"
+            data-action="workout-exercises#openPicker">
+        <span aria-hidden="true">+</span> {{ 'workout.exercises.add_exercise'|trans }}
+    </button>
+</section>

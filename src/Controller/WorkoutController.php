@@ -6,13 +6,19 @@ use App\Entity\User;
 use App\Entity\Workout;
 use App\Repository\WorkoutRepository;
 use App\Security\Voter\OwnerVoter;
+use App\Service\ExerciseService;
+use App\Service\FormValidationException;
+use App\Service\WorkoutExerciseService;
 use App\Service\WorkoutService;
 use App\Service\WorkoutValidationException;
+use Collator;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 class WorkoutController extends AbstractController
 {
@@ -20,10 +26,13 @@ class WorkoutController extends AbstractController
     public function new(
         #[CurrentUser] User $user,
         Request $request,
-        WorkoutService $workoutService
+        WorkoutService $workoutService,
+        WorkoutExerciseService $workoutExerciseService,
+        ExerciseService $exerciseService
     ): Response {
         $name = '';
         $date = $workoutService->todayDateString();
+        $exercisesData = [];
         $error = null;
         $fieldErrors = [];
         $summaryItems = [];
@@ -31,12 +40,14 @@ class WorkoutController extends AbstractController
         if ($request->isMethod('POST')) {
             $name = $request->request->getString('name');
             $date = $request->request->getString('date');
+            $rawExercises = $request->request->all('exercises');
+            $exercisesData = $workoutExerciseService->normalizeSubmittedExercises($rawExercises, $user);
 
             if (!$this->isCsrfTokenValid('workout_new', $request->request->getString('_csrf_token'))) {
                 $error = 'form.expired';
             } else {
                 try {
-                    $workout = $workoutService->createWorkout($user, $name, $date);
+                    $workout = $workoutService->createWorkout($user, $name, $date, $rawExercises);
                     $this->addFlash('workout_success', 'workout.created');
 
                     return $this->redirectToRoute(
@@ -51,19 +62,20 @@ class WorkoutController extends AbstractController
             }
         }
 
-        $hasErrors = $error !== null || $fieldErrors !== [];
-
-        return $this->render('workout/form.html.twig', [
-            'is_edit' => false,
-            'workout' => null,
-            'action_url' => $this->generateUrl('app_workout_new'),
-            'csrf_id' => 'workout_new',
-            'name' => $name,
-            'date' => $date,
-            'error' => $error,
-            'field_errors' => $fieldErrors,
-            'summary_items' => $summaryItems,
-        ], $hasErrors ? new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY) : null);
+        return $this->renderWorkoutForm(
+            $user,
+            $exerciseService,
+            false,
+            null,
+            $this->generateUrl('app_workout_new'),
+            'workout_new',
+            $name,
+            $date,
+            $exercisesData,
+            $error,
+            $fieldErrors,
+            $summaryItems
+        );
     }
 
     #[Route(
@@ -77,7 +89,9 @@ class WorkoutController extends AbstractController
         #[CurrentUser] User $user,
         Request $request,
         WorkoutRepository $workoutRepository,
-        WorkoutService $workoutService
+        WorkoutService $workoutService,
+        WorkoutExerciseService $workoutExerciseService,
+        ExerciseService $exerciseService
     ): Response {
         $workout = $workoutRepository->find($id);
         if (!$workout instanceof Workout) {
@@ -88,6 +102,7 @@ class WorkoutController extends AbstractController
 
         $name = (string) $workout->getName();
         $date = $workout->getDate()?->format('Y-m-d') ?? $workoutService->todayDateString();
+        $exercisesData = $workoutExerciseService->extractFormExercises($workout);
         $error = null;
         $fieldErrors = [];
         $summaryItems = [];
@@ -96,12 +111,14 @@ class WorkoutController extends AbstractController
         if ($request->isMethod('POST')) {
             $name = $request->request->getString('name');
             $date = $request->request->getString('date');
+            $rawExercises = $request->request->all('exercises');
+            $exercisesData = $workoutExerciseService->normalizeSubmittedExercises($rawExercises, $user);
 
             if (!$this->isCsrfTokenValid($csrfId, $request->request->getString('_csrf_token'))) {
                 $error = 'form.expired';
             } else {
                 try {
-                    $workoutService->updateWorkout($workout, $user, $name, $date);
+                    $workoutService->updateWorkout($workout, $user, $name, $date, $rawExercises);
                     $this->addFlash('workout_success', 'workout.updated');
 
                     return $this->redirectToRoute(
@@ -116,15 +133,112 @@ class WorkoutController extends AbstractController
             }
         }
 
+        return $this->renderWorkoutForm(
+            $user,
+            $exerciseService,
+            true,
+            $workout,
+            $this->generateUrl('app_workout_edit', ['id' => $workout->getId()]),
+            $csrfId,
+            $name,
+            $date,
+            $exercisesData,
+            $error,
+            $fieldErrors,
+            $summaryItems
+        );
+    }
+
+    #[Route('/dashboard/workouts/exercises/quick-create', name: 'app_workout_quick_exercise', methods: ['POST'])]
+    public function quickCreateExercise(
+        #[CurrentUser] User $user,
+        Request $request,
+        ExerciseService $exerciseService,
+        TranslatorInterface $translator
+    ): JsonResponse {
+        if (!$this->isCsrfTokenValid('quick_create_exercise', $request->request->getString('_csrf_token'))) {
+            return new JsonResponse(
+                ['error' => $translator->trans('form.expired')],
+                Response::HTTP_UNPROCESSABLE_ENTITY
+            );
+        }
+
+        try {
+            $exercise = $exerciseService->createCustomExercise(
+                $user,
+                $request->request->getString('name'),
+                $request->request->getString('muscle_group')
+            );
+        } catch (FormValidationException $exception) {
+            $translatedErrors = [];
+            foreach ($exception->errors as $field => $messageKey) {
+                $translatedErrors[$field] = $translator->trans($messageKey);
+            }
+
+            return new JsonResponse(
+                ['errors' => $translatedErrors],
+                Response::HTTP_UNPROCESSABLE_ENTITY
+            );
+        }
+
+        return new JsonResponse([
+            'id' => $exercise->getId(),
+            'name' => $exercise->getName(),
+            'muscle_group' => $exercise->getMuscleGroup(),
+        ], Response::HTTP_CREATED);
+    }
+
+    /**
+     * @param list<array{
+     *     exercise_id: int,
+     *     exercise_name: string,
+     *     muscle_group: ?string,
+     *     sets: list<array{repetitions: string, weight: string}>
+     * }> $exercisesData
+     * @param array<string, string> $fieldErrors
+     * @param list<array{
+     *     target: string,
+     *     label_key: string,
+     *     label_params: array<string, mixed>,
+     *     message_key: string
+     * }> $summaryItems
+     */
+    private function renderWorkoutForm(
+        User $user,
+        ExerciseService $exerciseService,
+        bool $isEdit,
+        ?Workout $workout,
+        string $actionUrl,
+        string $csrfId,
+        string $name,
+        string $date,
+        array $exercisesData,
+        ?string $error,
+        array $fieldErrors,
+        array $summaryItems
+    ): Response {
+        $catalog = $exerciseService->getAvailableExercises($user);
+        $groups = [];
+        foreach ($catalog as $exercise) {
+            if ($exercise->getMuscleGroup() !== null) {
+                $groups[] = $exercise->getMuscleGroup();
+            }
+        }
+        $groups = array_values(array_unique($groups));
+        (new Collator('pl_PL'))->sort($groups);
+
         $hasErrors = $error !== null || $fieldErrors !== [];
 
         return $this->render('workout/form.html.twig', [
-            'is_edit' => true,
+            'is_edit' => $isEdit,
             'workout' => $workout,
-            'action_url' => $this->generateUrl('app_workout_edit', ['id' => $workout->getId()]),
+            'action_url' => $actionUrl,
             'csrf_id' => $csrfId,
             'name' => $name,
             'date' => $date,
+            'exercises_data' => $exercisesData,
+            'catalog' => $catalog,
+            'muscle_groups' => $groups,
             'error' => $error,
             'field_errors' => $fieldErrors,
             'summary_items' => $summaryItems,

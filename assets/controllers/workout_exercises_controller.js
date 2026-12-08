@@ -1,0 +1,652 @@
+import { Controller } from '@hotwired/stimulus';
+
+// Kontroler Stimulus zarządzający ćwiczeniami i seriami w formularzu treningu (WBS 4.2.3).
+export default class extends Controller {
+    static targets = [
+        'nameInput',
+        'dateInput',
+        'list',
+        'emptyState',
+        'errorSummary',
+        'errorSummaryTitle',
+        'errorSummaryList',
+        'statusArea',
+        'pickerOverlay',
+        'pickerModal',
+        'pickerSearch',
+        'pickerList',
+        'pickerEmpty',
+        'groupChip',
+        'quickName',
+        'quickGroup',
+        'quickCreateError',
+        'deleteOverlay',
+        'deleteModal',
+        'deleteDescription',
+    ];
+
+    static values = {
+        unitReps: String,
+        unitWeight: String,
+        columnSet: String,
+        columnReps: String,
+        columnWeight: String,
+        addSet: String,
+        removeExerciseAria: String,
+        removeSetAria: String,
+        repsLabel: String,
+        weightLabel: String,
+        deleteDescription: String,
+        setsOne: String,
+        setsFew: String,
+        setsMany: String,
+        errorNameRequired: String,
+        errorDateRequired: String,
+        errorRepsRequired: String,
+        errorRepsInvalid: String,
+        errorRepsNegative: String,
+        errorWeightRequired: String,
+        errorWeightInvalid: String,
+        errorWeightNegative: String,
+        fieldNameLabel: String,
+        fieldDateLabel: String,
+        summaryFieldRequired: String,
+        summaryHeadingOne: String,
+        summaryHeadingFew: String,
+        summaryHeadingMany: String,
+        summaryBadgeOne: String,
+        summaryBadgeFew: String,
+        summaryBadgeMany: String,
+        summaryRepsMissing: String,
+        summaryRepsNegative: String,
+        summaryWeightMissing: String,
+        summaryWeightNegative: String,
+        summaryExerciseSet: String,
+    };
+
+    connect() {
+        this.selectedGroup = '';
+        this.pendingDeleteCard = null;
+        this.lastFocus = null;
+        this.reindexAll();
+    }
+
+    openPicker(event) {
+        this.lastFocus = event.currentTarget;
+        this.pickerOverlayTarget.hidden = false;
+        this.pickerModalTarget.setAttribute('open', '');
+        this.quickCreateErrorTarget.hidden = true;
+        this.quickCreateErrorTarget.textContent = '';
+        this.pickerSearchTarget.focus();
+    }
+
+    closePicker() {
+        this.pickerOverlayTarget.hidden = true;
+        this.pickerModalTarget.removeAttribute('open');
+        this.restoreFocus();
+    }
+
+    selectGroup(event) {
+        const button = event.currentTarget;
+        this.selectedGroup = button.dataset.group || '';
+
+        for (const chip of this.groupChipTargets) {
+            chip.setAttribute('aria-pressed', String(chip === button));
+        }
+
+        this.filterCatalog();
+    }
+
+    filterCatalog() {
+        const query = this.pickerSearchTarget.value.trim().toLowerCase();
+        let visibleCount = 0;
+
+        for (const item of this.pickerListTarget.querySelectorAll('[data-catalog-item]')) {
+            const matchesQuery = query === '' || (item.dataset.name || '').includes(query);
+            const matchesGroup = this.selectedGroup === '' || (item.dataset.group || '') === this.selectedGroup;
+            const visible = matchesQuery && matchesGroup;
+            item.hidden = !visible;
+            if (visible) {
+                visibleCount += 1;
+            }
+        }
+
+        this.pickerEmptyTarget.hidden = visibleCount > 0;
+    }
+
+    pickExercise(event) {
+        const button = event.currentTarget;
+        this.appendExerciseCard(
+            button.dataset.exerciseId,
+            button.dataset.exerciseName,
+            button.dataset.exerciseGroup || ''
+        );
+        this.closePicker();
+    }
+
+    async createCustomExercise() {
+        const container = this.quickNameTarget.closest('[data-quick-create-url]');
+        const name = this.quickNameTarget.value.trim();
+        const muscleGroup = this.quickGroupTarget.value.trim();
+
+        this.quickCreateErrorTarget.hidden = true;
+        this.quickCreateErrorTarget.textContent = '';
+
+        const formData = new FormData();
+        formData.set('_csrf_token', container.dataset.quickCreateCsrf);
+        formData.set('name', name);
+        formData.set('muscle_group', muscleGroup);
+
+        try {
+            const response = await fetch(container.dataset.quickCreateUrl, {
+                method: 'POST',
+                body: formData,
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+            });
+
+            const payload = await response.json();
+            if (!response.ok) {
+                const firstError = payload.error || Object.values(payload.errors || {})[0] || '';
+                this.quickCreateErrorTarget.textContent = firstError;
+                this.quickCreateErrorTarget.hidden = false;
+                return;
+            }
+
+            this.appendExerciseCard(String(payload.id), payload.name, payload.muscle_group || '');
+            this.quickNameTarget.value = '';
+            this.quickGroupTarget.value = '';
+            this.closePicker();
+        } catch {
+            this.quickCreateErrorTarget.hidden = false;
+        }
+    }
+
+    appendExerciseCard(exerciseId, exerciseName, muscleGroup) {
+        const card = document.createElement('article');
+        card.className = 'workout-exercise-card';
+        card.dataset.exerciseCard = '';
+        card.dataset.exerciseId = exerciseId;
+        card.dataset.exerciseName = exerciseName;
+
+        const hiddenId = document.createElement('input');
+        hiddenId.type = 'hidden';
+        hiddenId.value = exerciseId;
+        hiddenId.dataset.fieldName = 'exercise_id';
+        card.appendChild(hiddenId);
+
+        const header = document.createElement('header');
+        header.className = 'workout-exercise-card-header';
+
+        const identity = document.createElement('div');
+        identity.className = 'workout-exercise-identity';
+        identity.innerHTML = `<span class="workout-exercise-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 12h2m4 0h8m4 0h2"/><rect x="4" y="6" width="4" height="12" rx="1"/><rect x="16" y="6" width="4" height="12" rx="1"/>
+            </svg></span>`;
+
+        const titleWrap = document.createElement('div');
+        const heading = document.createElement('h3');
+        heading.className = 'workout-exercise-name';
+        heading.textContent = exerciseName;
+        titleWrap.appendChild(heading);
+
+        if (muscleGroup) {
+            const groupEl = document.createElement('p');
+            groupEl.className = 'workout-exercise-group';
+            groupEl.textContent = muscleGroup;
+            titleWrap.appendChild(groupEl);
+        }
+
+        identity.appendChild(titleWrap);
+        header.appendChild(identity);
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'workout-icon-btn workout-icon-btn--danger';
+        removeBtn.dataset.action = 'workout-exercises#requestRemoveExercise';
+        removeBtn.setAttribute('aria-label', `${this.removeExerciseAriaValue}: ${exerciseName}`);
+        removeBtn.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/></svg>`;
+        header.appendChild(removeBtn);
+        card.appendChild(header);
+
+        const setsHeader = document.createElement('div');
+        setsHeader.className = 'workout-sets-header';
+        setsHeader.setAttribute('aria-hidden', 'true');
+        for (const label of [this.columnSetValue, this.columnRepsValue, this.columnWeightValue, '']) {
+            const span = document.createElement('span');
+            span.textContent = label;
+            setsHeader.appendChild(span);
+        }
+        card.appendChild(setsHeader);
+
+        const setsList = document.createElement('div');
+        setsList.className = 'workout-sets-list';
+        setsList.dataset.setsList = '';
+        setsList.appendChild(this.createSetRowElement('', ''));
+        card.appendChild(setsList);
+
+        const footer = document.createElement('div');
+        footer.className = 'workout-exercise-footer';
+        const addSetBtn = document.createElement('button');
+        addSetBtn.type = 'button';
+        addSetBtn.className = 'workout-btn workout-btn--sm';
+        addSetBtn.dataset.action = 'workout-exercises#addSet';
+        addSetBtn.innerHTML = `<span aria-hidden="true">+</span> ${this.escapeHtml(this.addSetValue)}`;
+        footer.appendChild(addSetBtn);
+        card.appendChild(footer);
+
+        this.listTarget.appendChild(card);
+        this.reindexAll();
+        this.dispatchChanged();
+
+        const firstInput = card.querySelector('input[data-set-field="repetitions"]');
+        if (firstInput) {
+            firstInput.focus();
+        }
+    }
+
+    addSet(event) {
+        const card = event.currentTarget.closest('[data-exercise-card]');
+        const setsList = card.querySelector('[data-sets-list]');
+        const newRow = this.createSetRowElement('', '');
+        setsList.appendChild(newRow);
+        this.reindexAll();
+        this.dispatchChanged();
+
+        const repsInput = newRow.querySelector('input[data-set-field="repetitions"]');
+        if (repsInput) {
+            repsInput.focus();
+        }
+    }
+
+    removeSet(event) {
+        const row = event.currentTarget.closest('[data-set-row]');
+        const setsList = row.closest('[data-sets-list]');
+        if (setsList.querySelectorAll('[data-set-row]').length <= 1) {
+            const card = row.closest('[data-exercise-card]');
+            this.openDeleteExerciseModal(card, event.currentTarget);
+            return;
+        }
+
+        row.remove();
+        this.reindexAll();
+        this.dispatchChanged();
+    }
+
+    requestRemoveExercise(event) {
+        const card = event.currentTarget.closest('[data-exercise-card]');
+        this.openDeleteExerciseModal(card, event.currentTarget);
+    }
+
+    openDeleteExerciseModal(card, trigger) {
+        this.pendingDeleteCard = card;
+        this.lastFocus = trigger;
+
+        const name = card.dataset.exerciseName || '';
+        const setCount = card.querySelectorAll('[data-set-row]').length;
+        const setsText = this.formatPolishSetsCount(setCount);
+
+        this.deleteDescriptionTarget.textContent = this.deleteDescriptionValue
+            .replace('%name%', name)
+            .replace('%sets%', setsText);
+
+        this.deleteOverlayTarget.hidden = false;
+        this.deleteModalTarget.setAttribute('open', '');
+        const cancelBtn = this.deleteModalTarget.querySelector('button[data-action*="cancelRemoveExercise"]');
+        if (cancelBtn) {
+            cancelBtn.focus();
+        }
+    }
+
+    cancelRemoveExercise() {
+        this.pendingDeleteCard = null;
+        this.deleteOverlayTarget.hidden = true;
+        this.deleteModalTarget.removeAttribute('open');
+        this.restoreFocus();
+    }
+
+    confirmRemoveExercise() {
+        if (this.pendingDeleteCard) {
+            this.pendingDeleteCard.remove();
+            this.pendingDeleteCard = null;
+            this.reindexAll();
+            this.dispatchChanged();
+        }
+
+        this.deleteOverlayTarget.hidden = true;
+        this.deleteModalTarget.removeAttribute('open');
+        this.restoreFocus();
+    }
+
+    handleBasicFieldInput(event) {
+        this.validateBasicField(event.currentTarget);
+        this.dispatchChanged();
+    }
+
+    handleSetInput(event) {
+        const input = event.currentTarget;
+        this.validateSingleInput(input);
+        this.dispatchChanged();
+    }
+
+    handleSubmit(event) {
+        const errors = this.validateAllInputs();
+        if (errors.length > 0) {
+            event.preventDefault();
+            this.renderErrorSummary(errors);
+            this.errorSummaryTarget.focus();
+        }
+    }
+
+    handleBackdropClick(event) {
+        if (event.target === this.pickerOverlayTarget) {
+            this.closePicker();
+        } else if (event.target === this.deleteOverlayTarget) {
+            this.cancelRemoveExercise();
+        }
+    }
+
+    handleEscape(event) {
+        if (!this.deleteOverlayTarget.hidden) {
+            event.preventDefault();
+            this.cancelRemoveExercise();
+        } else if (!this.pickerOverlayTarget.hidden) {
+            event.preventDefault();
+            this.closePicker();
+        }
+    }
+
+    createSetRowElement(repsValue, weightValue) {
+        const group = document.createElement('div');
+        group.className = 'workout-set-group';
+        group.dataset.setRow = '';
+
+        group.innerHTML = `
+            <div class="workout-set-row">
+                <span class="workout-set-badge" data-set-number>1</span>
+                <div class="workout-input-wrap">
+                    <label class="sr-only"></label>
+                    <input type="text" inputmode="numeric" data-set-field="repetitions"
+                           data-action="input->workout-exercises#handleSetInput" required>
+                    <span class="workout-input-unit" aria-hidden="true">${this.escapeHtml(this.unitRepsValue)}</span>
+                </div>
+                <div class="workout-input-wrap">
+                    <label class="sr-only"></label>
+                    <input type="text" inputmode="decimal" data-set-field="weight"
+                           data-action="input->workout-exercises#handleSetInput" required>
+                    <span class="workout-input-unit" aria-hidden="true">${this.escapeHtml(this.unitWeightValue)}</span>
+                </div>
+                <button class="workout-icon-btn workout-icon-btn--danger" type="button"
+                        data-action="workout-exercises#removeSet">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="workout-set-feedback" data-set-feedback></div>
+        `;
+
+        group.querySelector('input[data-set-field="repetitions"]').value = repsValue;
+        group.querySelector('input[data-set-field="weight"]').value = weightValue;
+
+        return group;
+    }
+
+    reindexAll() {
+        const cards = this.listTarget.querySelectorAll('[data-exercise-card]');
+        this.emptyStateTarget.hidden = cards.length > 0;
+
+        cards.forEach((card, eIdx) => {
+            card.id = `workout-exercise-${eIdx}`;
+            card.dataset.exerciseIndex = String(eIdx);
+
+            const idInput = card.querySelector('input[data-field-name="exercise_id"]');
+            if (idInput) {
+                idInput.name = `exercises[${eIdx}][exercise_id]`;
+            }
+
+            const rows = card.querySelectorAll('[data-set-row]');
+            rows.forEach((row, sIdx) => {
+                const setNumber = sIdx + 1;
+                const badge = row.querySelector('[data-set-number]');
+                if (badge) {
+                    badge.textContent = String(setNumber);
+                }
+
+                const repsInput = row.querySelector('input[data-set-field="repetitions"]');
+                const repsId = `exercise-${eIdx}-set-${sIdx}-repetitions`;
+                repsInput.id = repsId;
+                repsInput.name = `exercises[${eIdx}][sets][${sIdx}][repetitions]`;
+                const repsLabel = repsInput.closest('.workout-input-wrap').querySelector('label');
+                if (repsLabel) {
+                    repsLabel.setAttribute('for', repsId);
+                    repsLabel.textContent = this.repsLabelValue.replace('%number%', String(setNumber));
+                }
+
+                const weightInput = row.querySelector('input[data-set-field="weight"]');
+                const weightId = `exercise-${eIdx}-set-${sIdx}-weight`;
+                weightInput.id = weightId;
+                weightInput.name = `exercises[${eIdx}][sets][${sIdx}][weight]`;
+                const weightLabel = weightInput.closest('.workout-input-wrap').querySelector('label');
+                if (weightLabel) {
+                    weightLabel.setAttribute('for', weightId);
+                    weightLabel.textContent = this.weightLabelValue.replace('%number%', String(setNumber));
+                }
+
+                const removeSetBtn = row.querySelector('button[data-action*="removeSet"]');
+                if (removeSetBtn) {
+                    removeSetBtn.setAttribute('aria-label', `${this.removeSetAriaValue} ${setNumber}`);
+                }
+            });
+        });
+    }
+
+    validateBasicField(input) {
+        const fieldName = input.name;
+        const raw = input.value.trim();
+        let errorMsg = '';
+
+        if (fieldName === 'name' && raw === '') {
+            errorMsg = this.errorNameRequiredValue;
+        } else if (fieldName === 'date' && raw === '') {
+            errorMsg = this.errorDateRequiredValue;
+        }
+
+        const errorContainer = this.element.querySelector(`[data-basic-error="${fieldName}"]`);
+        if (errorMsg) {
+            input.setAttribute('aria-invalid', 'true');
+            if (errorContainer) {
+                errorContainer.innerHTML = `<p class="ui-field-error" id="${input.id}-error">${this.escapeHtml(errorMsg)}</p>`;
+            }
+            return {
+                target: input.id,
+                label: fieldName === 'name' ? this.fieldNameLabelValue : this.fieldDateLabelValue,
+                message: this.summaryFieldRequiredValue,
+            };
+        }
+
+        input.removeAttribute('aria-invalid');
+        if (errorContainer) {
+            errorContainer.innerHTML = '';
+        }
+
+        return null;
+    }
+
+    validateSingleInput(input) {
+        const field = input.dataset.setField;
+        const raw = input.value.trim();
+        let errorMsg = '';
+        let summaryMsg = '';
+
+        if (field === 'repetitions') {
+            if (raw === '') {
+                errorMsg = this.errorRepsRequiredValue;
+                summaryMsg = this.summaryRepsMissingValue;
+            } else if (!/^-?\d+$/.test(raw)) {
+                errorMsg = this.errorRepsInvalidValue;
+                summaryMsg = this.errorRepsInvalidValue;
+            } else if (Number.parseInt(raw, 10) < 0) {
+                errorMsg = this.errorRepsNegativeValue;
+                summaryMsg = this.summaryRepsNegativeValue;
+            }
+        } else if (field === 'weight') {
+            const normalized = raw.replace(/\s+/g, '').replace(',', '.');
+            if (raw === '') {
+                errorMsg = this.errorWeightRequiredValue;
+                summaryMsg = this.summaryWeightMissingValue;
+            } else if (!/^-?\d+(?:\.\d+)?$/.test(normalized)) {
+                errorMsg = this.errorWeightInvalidValue;
+                summaryMsg = this.errorWeightInvalidValue;
+            } else if (Number.parseFloat(normalized) < 0) {
+                errorMsg = this.errorWeightNegativeValue;
+                summaryMsg = this.summaryWeightNegativeValue;
+            }
+        }
+
+        const row = input.closest('[data-set-row]');
+        const feedback = row.querySelector('[data-set-feedback]');
+        const errorId = `${input.id}-error`;
+        const existingError = feedback.querySelector(`#${CSS.escape(errorId)}`);
+
+        if (errorMsg) {
+            input.setAttribute('aria-invalid', 'true');
+            input.setAttribute('aria-describedby', errorId);
+            if (existingError) {
+                existingError.textContent = errorMsg;
+            } else {
+                const p = document.createElement('p');
+                p.className = 'ui-field-error';
+                p.id = errorId;
+                p.textContent = errorMsg;
+                feedback.appendChild(p);
+            }
+        } else {
+            input.removeAttribute('aria-invalid');
+            input.removeAttribute('aria-describedby');
+            if (existingError) {
+                existingError.remove();
+            }
+        }
+
+        return errorMsg ? { target: input.id, summaryMsg } : null;
+    }
+
+    validateAllInputs() {
+        const errors = [];
+
+        if (this.hasNameInputTarget) {
+            const nameErr = this.validateBasicField(this.nameInputTarget);
+            if (nameErr) {
+                errors.push(nameErr);
+            }
+        }
+
+        if (this.hasDateInputTarget) {
+            const dateErr = this.validateBasicField(this.dateInputTarget);
+            if (dateErr) {
+                errors.push(dateErr);
+            }
+        }
+
+        for (const card of this.listTarget.querySelectorAll('[data-exercise-card]')) {
+            const exerciseName = card.dataset.exerciseName || '';
+            const rows = card.querySelectorAll('[data-set-row]');
+
+            rows.forEach((row, sIdx) => {
+                for (const input of row.querySelectorAll('input[data-set-field]')) {
+                    const result = this.validateSingleInput(input);
+                    if (result) {
+                        const label = this.summaryExerciseSetValue
+                            .replace('%exercise%', exerciseName)
+                            .replace('%set%', String(sIdx + 1));
+                        errors.push({
+                            target: result.target,
+                            label,
+                            message: result.summaryMsg,
+                        });
+                    }
+                }
+            });
+        }
+
+        return errors;
+    }
+
+    renderErrorSummary(errors) {
+        if (errors.length === 0) {
+            this.errorSummaryTarget.hidden = true;
+            this.errorSummaryListTarget.innerHTML = '';
+            return;
+        }
+
+        const count = errors.length;
+        this.errorSummaryTitleTarget.textContent = this.formatPolishPlural(
+            count,
+            this.summaryHeadingOneValue,
+            this.summaryHeadingFewValue,
+            this.summaryHeadingManyValue
+        );
+
+        this.errorSummaryListTarget.innerHTML = '';
+        for (const err of errors) {
+            const li = document.createElement('li');
+            const a = document.createElement('a');
+            a.href = `#${err.target}`;
+            a.textContent = err.label;
+            li.appendChild(a);
+            li.appendChild(document.createTextNode(` – ${err.message}`));
+            this.errorSummaryListTarget.appendChild(li);
+        }
+
+        this.errorSummaryTarget.hidden = false;
+
+        if (this.hasStatusAreaTarget) {
+            const badgeText = this.formatPolishPlural(
+                count,
+                this.summaryBadgeOneValue,
+                this.summaryBadgeFewValue,
+                this.summaryBadgeManyValue
+            );
+            this.statusAreaTarget.innerHTML = `<span class="workout-status-pill workout-status-pill--error">${this.escapeHtml(badgeText)}</span>`;
+        }
+    }
+
+    formatPolishSetsCount(count) {
+        return this.formatPolishPlural(count, this.setsOneValue, this.setsFewValue, this.setsManyValue);
+    }
+
+    formatPolishPlural(count, one, few, many) {
+        const mod10 = count % 10;
+        const mod100 = count % 100;
+        if (count === 1) {
+            return one.replace('%count%', String(count));
+        }
+        if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+            return few.replace('%count%', String(count));
+        }
+        return many.replace('%count%', String(count));
+    }
+
+    dispatchChanged() {
+        this.element.dispatchEvent(new CustomEvent('workout:changed', { bubbles: true }));
+    }
+
+    restoreFocus() {
+        if (this.lastFocus && typeof this.lastFocus.focus === 'function') {
+            this.lastFocus.focus();
+            this.lastFocus = null;
+        }
+    }
+
+    escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+}
