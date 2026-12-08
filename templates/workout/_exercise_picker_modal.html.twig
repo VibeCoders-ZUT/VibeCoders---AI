@@ -1,0 +1,121 @@
+{# Modal wyboru ćwiczenia z katalogu oraz dodawania własnego ćwiczenia (ĆW-1, ĆW-2, TRE-4). #}
+<div class="workout-modal-overlay"
+     data-workout-exercises-target="pickerOverlay"
+     data-action="click->workout-exercises#handleBackdropClick keydown.esc@window->workout-exercises#handleEscape"
+     hidden>
+    <dialog class="workout-modal workout-modal--picker"
+            aria-modal="true"
+            aria-labelledby="workout-picker-title"
+            aria-describedby="workout-picker-description"
+            data-workout-exercises-target="pickerModal">
+        <header class="workout-modal-header">
+            <div>
+                <h2 id="workout-picker-title">{{ 'exercise.picker_title'|trans }}</h2>
+                <p class="workout-modal-description" id="workout-picker-description">{{ 'exercise.picker_description'|trans }}</p>
+            </div>
+            <button class="workout-modal-close"
+                    type="button"
+                    data-action="workout-exercises#closePicker"
+                    aria-label="{{ 'form.close'|trans }}">×</button>
+        </header>
+
+        <div class="workout-picker-search">
+            <label class="workout-field-label" for="workout-picker-search-input">{{ 'exercise.search'|trans }}</label>
+            <input type="search"
+                   id="workout-picker-search-input"
+                   placeholder="{{ 'exercise.search_example'|trans }}"
+                   data-workout-exercises-target="pickerSearch"
+                   data-action="input->workout-exercises#filterCatalog">
+        </div>
+
+        <div class="workout-picker-groups" role="group" aria-label="{{ 'exercise.groups'|trans }}">
+            <button class="workout-chip"
+                    type="button"
+                    aria-pressed="true"
+                    data-group=""
+                    data-workout-exercises-target="groupChip"
+                    data-action="workout-exercises#selectGroup">
+                {{ 'exercise.all'|trans }}
+            </button>
+            {% for groupName in muscle_groups %}
+                <button class="workout-chip"
+                        type="button"
+                        aria-pressed="false"
+                        data-group="{{ groupName }}"
+                        data-workout-exercises-target="groupChip"
+                        data-action="workout-exercises#selectGroup">
+                    {{ groupName }}
+                </button>
+            {% endfor %}
+        </div>
+
+        <ul class="workout-picker-list" data-workout-exercises-target="pickerList">
+            {% for exercise in catalog %}
+                <li class="workout-picker-item"
+                    data-catalog-item
+                    data-name="{{ exercise.name|lower }}"
+                    data-group="{{ exercise.muscleGroup|default('') }}">
+                    <span class="workout-picker-initial" aria-hidden="true">{{ exercise.name|first|upper }}</span>
+                    <div class="workout-picker-item-copy">
+                        <strong>{{ exercise.name }}</strong>
+                        {% if exercise.muscleGroup %}
+                            <small>{{ exercise.muscleGroup }}</small>
+                        {% endif %}
+                    </div>
+                    <button class="workout-btn workout-btn--sm"
+                            type="button"
+                            data-exercise-id="{{ exercise.id }}"
+                            data-exercise-name="{{ exercise.name }}"
+                            data-exercise-group="{{ exercise.muscleGroup|default('') }}"
+                            data-action="workout-exercises#pickExercise">
+                        {{ 'exercise.select'|trans }}
+                    </button>
+                </li>
+            {% endfor %}
+        </ul>
+        <p class="workout-picker-empty" data-workout-exercises-target="pickerEmpty" hidden>
+            {{ 'exercise.empty'|trans }}
+        </p>
+
+        <div class="workout-picker-create"
+             data-quick-create-url="{{ path('app_workout_quick_exercise') }}"
+             data-quick-create-csrf="{{ csrf_token('quick_create_exercise') }}">
+            <h3>{{ 'exercise.add_heading'|trans }}</h3>
+            <p class="ui-notice ui-notice--error" role="alert" data-workout-exercises-target="quickCreateError" hidden></p>
+            <div class="workout-picker-create-grid">
+                <div>
+                    <label class="workout-field-label" for="quick-exercise-name">
+                        {{ 'exercise.name'|trans }} <span class="ui-required" aria-hidden="true">*</span>
+                    </label>
+                    <input type="text"
+                           id="quick-exercise-name"
+                           maxlength="255"
+                           data-workout-exercises-target="quickName">
+                </div>
+                <div>
+                    <label class="workout-field-label" for="quick-exercise-group">{{ 'exercise.muscle_group'|trans }}</label>
+                    <input type="text"
+                           id="quick-exercise-group"
+                           maxlength="100"
+                           list="workout-muscle-group-options"
+                           data-workout-exercises-target="quickGroup">
+                    <datalist id="workout-muscle-group-options">
+                        {% for groupName in muscle_groups %}
+                            <option value="{{ groupName }}"></option>
+                        {% endfor %}
+                    </datalist>
+                </div>
+            </div>
+            <div class="workout-modal-actions">
+                <button class="workout-btn" type="button" data-action="workout-exercises#closePicker">
+                    {{ 'form.cancel'|trans }}
+                </button>
+                <button class="workout-btn workout-btn--primary"
+                        type="button"
+                        data-action="workout-exercises#createCustomExercise">
+                    {{ 'exercise.create'|trans }}
+                </button>
+            </div>
+        </div>
+    </dialog>
+</div>
