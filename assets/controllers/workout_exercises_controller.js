@@ -419,11 +419,24 @@ export default class extends Controller {
             return;
         }
 
-        const input = document.getElementById(box.dataset.warningFor);
-        if (input) {
-            input.focus();
-            input.select();
+        const field = box.dataset.unusualWarning;
+        const row = box.closest('[data-set-row]');
+        const input = (box.dataset.warningFor ? document.getElementById(box.dataset.warningFor) : null)
+            || (row && field ? row.querySelector(`input[data-set-field="${field}"]`) : null);
+
+        if (!input) {
+            return;
         }
+
+        this.confirmedWarnings.delete(input.id);
+        input.value = '';
+        this.clearUnusualWarning(input);
+        this.dispatchChanged();
+
+        input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        window.requestAnimationFrame(() => {
+            input.focus();
+        });
     }
 
     handleSubmit(event) {

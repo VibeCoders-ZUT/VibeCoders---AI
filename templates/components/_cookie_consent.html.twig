@@ -13,7 +13,7 @@
                     <a class="cookie-banner-link" href="{{ path('app_privacy_policy') }}">{{ 'footer.privacy_policy'|trans }}</a>.
                 </p>
             </div>
-            <form class="cookie-banner-actions" method="post" action="{{ path('app_cookie_consent') }}" data-cookie-form>
+            <form class="cookie-banner-actions" method="post" action="{{ path('app_cookie_consent') }}" data-cookie-form data-turbo="false">
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('cookie_consent') }}">
                 <input type="hidden" name="return_to" value="{{ current_uri }}">
                 <button class="cookie-btn" type="submit" name="action" value="reject_optional">
@@ -56,7 +56,7 @@
         <p class="cookie-modal-description" id="cookie-modal-description">{{ 'cookies.modal_description'|trans }}</p>
         <p class="ui-notice ui-notice--error" role="alert" data-cookie-modal-error hidden></p>
 
-        <form method="post" action="{{ path('app_cookie_consent') }}" data-cookie-form>
+        <form method="post" action="{{ path('app_cookie_consent') }}" data-cookie-form data-turbo="false">
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('cookie_consent') }}">
             <input type="hidden" name="return_to" value="{{ current_uri }}">
 

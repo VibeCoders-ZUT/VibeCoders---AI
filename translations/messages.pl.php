@@ -239,6 +239,7 @@ return [
     'workout.edit.eyebrow' => 'Edycja treningu',
     'workout.edit.title' => 'Edytuj trening',
     'workout.edit.lead' => 'Zmień dane treningu, ćwiczenia lub serie. Pola oznaczone * są wymagane.',
+    'workout.edit.back' => 'Szczegóły treningu',
     'workout.info.heading' => 'Informacje o treningu',
     'workout.field.name' => 'Nazwa treningu',
     'workout.field.name_placeholder' => 'np. Push – klatka i barki',
