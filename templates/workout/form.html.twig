@@ -1,0 +1,228 @@
+{% extends 'base.html.twig' %}
+{% import 'components/_form.html.twig' as ui %}
+
+{% block title %}
+    {{ (is_edit ? 'workout.edit.page_title' : 'workout.new.page_title')|trans }}
+{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/workouts.css') }}">
+{% endblock %}
+
+{% block javascripts %}
+    {{ importmap('app') }}
+{% endblock %}
+
+{% block main_attributes %} class="site-shell workout-main"{% endblock %}
+
+{% block body %}
+    <div class="workout-container">
+        <a class="workout-back-link" href="{{ path('app_dashboard') }}">
+            <span aria-hidden="true">←</span> {{ 'dashboard.menu'|trans }}
+        </a>
+
+        <header class="workout-page-header">
+            <div class="workout-page-header-copy">
+                <p class="workout-eyebrow">
+                    {{ (is_edit ? 'workout.edit.eyebrow' : 'workout.new.eyebrow')|trans }}
+                </p>
+                <h1>{{ (is_edit ? 'workout.edit.title' : 'workout.new.title')|trans }}</h1>
+                <p class="workout-lead">
+                    {{ (is_edit ? 'workout.edit.lead' : 'workout.new.lead')|trans }}
+                </p>
+            </div>
+        </header>
+
+        {% for message in app.flashes('workout_success') %}
+            {{ ui.notice(message, 'success') }}
+        {% endfor %}
+        {% for message in app.flashes('workout_error') %}
+            {{ ui.notice(message, 'error') }}
+        {% endfor %}
+
+        {{ ui.notice(error) }}
+
+        <form method="post"
+              action="{{ action_url }}"
+              id="workout-form"
+              novalidate
+              data-turbo="false"
+              data-controller="workout-exercises unsaved-changes"
+              data-unsaved-changes-description-named-value="{{ 'workout.unsaved.description_named'|trans }}"
+              data-unsaved-changes-description-unnamed-value="{{ 'workout.unsaved.description_unnamed'|trans }}"
+              data-workout-exercises-unit-reps-value="{{ 'workout.exercises.unit_reps'|trans }}"
+              data-workout-exercises-unit-weight-value="{{ unit_weight }}"
+              data-workout-exercises-column-set-value="{{ 'workout.exercises.column_set'|trans }}"
+              data-workout-exercises-column-reps-value="{{ 'workout.exercises.column_reps'|trans }}"
+              data-workout-exercises-column-weight-value="{{ 'workout.exercises.column_weight'|trans }}"
+              data-workout-exercises-add-set-value="{{ 'workout.exercises.add_set'|trans }}"
+              data-workout-exercises-autofill-hint-value="{{ 'workout.helper.autofill_hint'|trans }}"
+              data-workout-exercises-autofilled-notice-value="{{ 'workout.helper.autofilled_notice'|trans }}"
+              data-workout-exercises-warning-title-value="{{ 'workout.warning.title'|trans }}"
+              data-workout-exercises-warning-weight-value="{{ 'workout.warning.weight'|trans }}"
+              data-workout-exercises-warning-reps-value="{{ 'workout.warning.reps'|trans }}"
+              data-workout-exercises-warning-confirm-value="{{ 'workout.warning.confirm_value'|trans }}"
+              data-workout-exercises-warning-fix-value="{{ 'workout.warning.fix_value'|trans }}"
+              data-workout-exercises-warning-confirmed-state-value="{{ 'workout.warning.confirmed_state'|trans }}"
+              data-workout-exercises-remove-exercise-aria-value="{{ 'workout.exercises.remove_exercise_aria'|trans }}"
+              data-workout-exercises-remove-set-aria-value="{{ 'workout.exercises.remove_set_aria'|trans }}"
+              data-workout-exercises-reps-label-value="{{ 'workout.exercises.reps_label'|trans }}"
+              data-workout-exercises-weight-label-value="{{ 'workout.exercises.weight_label'|trans }}"
+              data-workout-exercises-delete-description-value="{{ 'workout.exercises.delete_description'|trans }}"
+              data-workout-exercises-sets-one-value="{{ 'workout.exercises.sets_one'|trans }}"
+              data-workout-exercises-sets-few-value="{{ 'workout.exercises.sets_few'|trans }}"
+              data-workout-exercises-sets-many-value="{{ 'workout.exercises.sets_many'|trans }}"
+              data-workout-exercises-error-name-required-value="{{ 'workout.error.name_required'|trans }}"
+              data-workout-exercises-error-date-required-value="{{ 'workout.error.date_required'|trans }}"
+              data-workout-exercises-error-reps-required-value="{{ 'workout.error.reps_required'|trans }}"
+              data-workout-exercises-error-reps-invalid-value="{{ 'workout.error.reps_invalid'|trans }}"
+              data-workout-exercises-error-reps-negative-value="{{ 'workout.error.reps_negative'|trans }}"
+              data-workout-exercises-error-weight-required-value="{{ 'workout.error.weight_required'|trans }}"
+              data-workout-exercises-error-weight-invalid-value="{{ 'workout.error.weight_invalid'|trans }}"
+              data-workout-exercises-error-weight-negative-value="{{ 'workout.error.weight_negative'|trans }}"
+              data-workout-exercises-field-name-label-value="{{ 'workout.field.name'|trans }}"
+              data-workout-exercises-field-date-label-value="{{ 'workout.field.date'|trans }}"
+              data-workout-exercises-summary-field-required-value="{{ 'workout.summary.field_required'|trans }}"
+              data-workout-exercises-summary-heading-one-value="{{ 'workout.summary.heading_one'|trans }}"
+              data-workout-exercises-summary-heading-few-value="{{ 'workout.summary.heading_few'|trans }}"
+              data-workout-exercises-summary-heading-many-value="{{ 'workout.summary.heading_many'|trans }}"
+              data-workout-exercises-summary-badge-one-value="{{ 'workout.summary.badge_one'|trans }}"
+              data-workout-exercises-summary-badge-few-value="{{ 'workout.summary.badge_few'|trans }}"
+              data-workout-exercises-summary-badge-many-value="{{ 'workout.summary.badge_many'|trans }}"
+              data-workout-exercises-summary-reps-missing-value="{{ 'workout.summary.reps_missing'|trans }}"
+              data-workout-exercises-summary-reps-negative-value="{{ 'workout.summary.reps_negative'|trans }}"
+              data-workout-exercises-summary-weight-missing-value="{{ 'workout.summary.weight_missing'|trans }}"
+              data-workout-exercises-summary-weight-negative-value="{{ 'workout.summary.weight_negative'|trans }}"
+              data-workout-exercises-summary-exercise-set-value="{{ 'workout.summary.exercise_set'|trans }}"
+              data-action="submit->workout-exercises#handleSubmit submit->unsaved-changes#handleSubmit input->unsaved-changes#markDirty change->unsaved-changes#markDirty workout:changed->unsaved-changes#markDirty">
+
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token(csrf_id) }}">
+            <input type="hidden"
+                   name="confirm_unusual"
+                   value="0"
+                   data-workout-exercises-target="confirmUnusualInput">
+
+            {% if needs_unusual_confirmation %}
+                <div class="ui-notice ui-notice--warning workout-server-warning" role="status">
+                    <strong>{{ 'workout.warning.title'|trans }}</strong>
+                    <p>{{ 'workout.warning.server_notice'|trans }}</p>
+                    <div class="workout-server-warning-actions">
+                        <button class="workout-btn workout-btn--primary"
+                                type="submit"
+                                name="confirm_unusual"
+                                value="1">
+                            {{ 'workout.warning.server_confirm_submit'|trans }}
+                        </button>
+                    </div>
+                </div>
+            {% endif %}
+
+            <div class="workout-error-summary"
+                 role="alert"
+                 tabindex="-1"
+                 data-workout-exercises-target="errorSummary"
+                 {% if summary_items is empty %}hidden{% endif %}>
+                <p class="workout-error-summary-title" data-workout-exercises-target="errorSummaryTitle">
+                    {% if summary_items is not empty %}
+                        {% set count = summary_items|length %}
+                        {% if count == 1 %}
+                            {{ 'workout.summary.heading_one'|trans }}
+                        {% elseif count >= 2 and count <= 4 %}
+                            {{ 'workout.summary.heading_few'|trans({'%count%': count}) }}
+                        {% else %}
+                            {{ 'workout.summary.heading_many'|trans({'%count%': count}) }}
+                        {% endif %}
+                    {% endif %}
+                </p>
+                <ul class="workout-error-summary-list" data-workout-exercises-target="errorSummaryList">
+                    {% for item in summary_items %}
+                        <li>
+                            <a href="#{{ item.target }}">{{ item.label_key|trans(item.label_params) }}</a>
+                            – {{ item.message_key|trans }}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <section class="workout-info-card" aria-labelledby="workout-info-heading">
+                <h2 id="workout-info-heading">{{ 'workout.info.heading'|trans }}</h2>
+
+                <div class="workout-info-grid">
+                    <div class="workout-field" data-workout-field-wrap="name">
+                        {{ ui.label('workout-name', 'workout.field.name', required: true, class: 'workout-field-label') }}
+                        <input type="text"
+                               id="workout-name"
+                               name="name"
+                               value="{{ name }}"
+                               maxlength="255"
+                               placeholder="{{ 'workout.field.name_placeholder'|trans }}"
+                               required
+                               data-workout-exercises-target="nameInput"
+                               data-action="input->workout-exercises#handleBasicFieldInput"
+                               {{ ui.field_attributes('workout-name', field_errors.name|default(null)) }}>
+                        <div data-basic-error="name">{{ ui.field_error('workout-name', field_errors.name|default(null)) }}</div>
+                    </div>
+
+                    <div class="workout-field" data-workout-field-wrap="date">
+                        {{ ui.label('workout-date', 'workout.field.date', required: true, class: 'workout-field-label') }}
+                        <input type="date"
+                               id="workout-date"
+                               name="date"
+                               value="{{ date }}"
+                               required
+                               data-workout-exercises-target="dateInput"
+                               data-action="input->workout-exercises#handleBasicFieldInput"
+                               {{ ui.field_attributes('workout-date', field_errors.date|default(null), 'workout-date-hint') }}>
+                        <div data-basic-error="date">{{ ui.field_error('workout-date', field_errors.date|default(null)) }}</div>
+                        <p class="workout-field-hint" id="workout-date-hint">{{ 'workout.field.date_hint'|trans }}</p>
+                    </div>
+                </div>
+            </section>
+
+            {% include 'workout/_exercises_editor.html.twig' %}
+
+            <div class="workout-action-bar">
+                <div class="workout-action-status">
+                    <span class="workout-status-pill workout-status-pill--unsaved"
+                          data-unsaved-changes-target="badge"
+                          hidden>
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                             stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="9"/>
+                            <polyline points="12 7 12 12 15 15"/>
+                        </svg>
+                        {{ 'workout.unsaved.badge'|trans }}
+                    </span>
+                    <div data-workout-exercises-target="statusArea">
+                        {% if summary_items is not empty %}
+                            {% set errorCount = summary_items|length %}
+                            <span class="workout-status-pill workout-status-pill--error">
+                                {% if errorCount == 1 %}
+                                    {{ 'workout.summary.badge_one'|trans }}
+                                {% elseif errorCount >= 2 and errorCount <= 4 %}
+                                    {{ 'workout.summary.badge_few'|trans({'%count%': errorCount}) }}
+                                {% else %}
+                                    {{ 'workout.summary.badge_many'|trans({'%count%': errorCount}) }}
+                                {% endif %}
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="workout-action-buttons">
+                    <a class="workout-btn" href="{{ path('app_dashboard') }}">{{ 'form.cancel'|trans }}</a>
+                    <button class="workout-btn workout-btn--primary" type="submit">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                             stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 6 9 17l-5-5"/>
+                        </svg>
+                        {{ 'workout.action.save'|trans }}
+                    </button>
+                </div>
+            </div>
+
+            {% include 'workout/_exercise_picker_modal.html.twig' %}
+            {% include 'workout/_delete_exercise_modal.html.twig' %}
+            {% include 'workout/_unsaved_changes_modal.html.twig' %}
+        </form>
+    </div>
+{% endblock %}

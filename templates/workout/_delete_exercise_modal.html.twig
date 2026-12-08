@@ -1,0 +1,46 @@
+{# Modal potwierdzenia usunięcia ćwiczenia z treningu zgodny z makietą delete-exercise (UŻY-7, ĆW-7). #}
+<div class="workout-modal-overlay"
+     data-workout-exercises-target="deleteOverlay"
+     data-action="click->workout-exercises#handleBackdropClick"
+     hidden>
+    <dialog class="workout-modal workout-modal--confirm"
+            aria-modal="true"
+            aria-labelledby="delete-exercise-title"
+            aria-describedby="delete-exercise-description"
+            data-workout-exercises-target="deleteModal">
+        <div class="workout-modal-toolbar">
+            <span class="workout-modal-icon workout-modal-icon--danger" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/>
+                </svg>
+            </span>
+            <button class="workout-modal-close"
+                    type="button"
+                    data-action="workout-exercises#cancelRemoveExercise"
+                    aria-label="{{ 'form.close'|trans }}">×</button>
+        </div>
+
+        <h2 id="delete-exercise-title">{{ 'workout.exercises.delete_title'|trans }}</h2>
+        <p class="workout-modal-description"
+           id="delete-exercise-description"
+           data-workout-exercises-target="deleteDescription"></p>
+
+        <div class="workout-modal-actions">
+            <button class="workout-btn"
+                    type="button"
+                    data-action="workout-exercises#cancelRemoveExercise">
+                {{ 'form.cancel'|trans }}
+            </button>
+            <button class="workout-btn workout-btn--danger"
+                    type="button"
+                    data-action="workout-exercises#confirmRemoveExercise">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/>
+                </svg>
+                {{ 'workout.exercises.delete_confirm'|trans }}
+            </button>
+        </div>
+    </dialog>
+</div>

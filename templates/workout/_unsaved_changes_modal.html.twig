@@ -1,0 +1,53 @@
+{# Modal ostrzeżenia o niezapisanym treningu zgodny z makietą unsaved-changes (TRE-9, BUŻ-4). #}
+<div class="workout-modal-overlay"
+     data-unsaved-changes-target="overlay"
+     data-action="click->unsaved-changes#handleBackdropClick keydown.esc@window->unsaved-changes#handleEscape"
+     hidden>
+    <dialog class="workout-modal workout-modal--confirm"
+            aria-modal="true"
+            aria-labelledby="unsaved-changes-title"
+            aria-describedby="unsaved-changes-description"
+            data-unsaved-changes-target="modal">
+        <div class="workout-modal-toolbar">
+            <span class="workout-modal-icon workout-modal-icon--warning" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                    <line x1="12" y1="9" x2="12" y2="13"/>
+                    <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+            </span>
+            <button class="workout-modal-close"
+                    type="button"
+                    data-action="unsaved-changes#stay"
+                    aria-label="{{ 'form.close'|trans }}">×</button>
+        </div>
+
+        <h2 id="unsaved-changes-title">{{ 'workout.unsaved.title'|trans }}</h2>
+        <p class="workout-modal-description"
+           id="unsaved-changes-description"
+           data-unsaved-changes-target="description"></p>
+
+        <div class="workout-modal-actions workout-unsaved-actions">
+            <button class="workout-btn workout-btn--danger-outline"
+                    type="button"
+                    data-action="unsaved-changes#leave">
+                {{ 'workout.unsaved.leave'|trans }}
+            </button>
+            <button class="workout-btn"
+                    type="button"
+                    data-action="unsaved-changes#stay">
+                {{ 'workout.unsaved.stay'|trans }}
+            </button>
+            <button class="workout-btn workout-btn--primary"
+                    type="button"
+                    data-action="unsaved-changes#saveAndLeave">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 6 9 17l-5-5"/>
+                </svg>
+                {{ 'workout.unsaved.save_and_leave'|trans }}
+            </button>
+        </div>
+    </dialog>
+</div>

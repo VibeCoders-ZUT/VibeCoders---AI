@@ -15,13 +15,13 @@ class ExerciseSet
     private ?int $id = null;
 
     #[ORM\Column]
-    #[Assert\NotNull]
-    #[Assert\PositiveOrZero]
+    #[Assert\NotNull(message: 'workout.error.reps_required')]
+    #[Assert\PositiveOrZero(message: 'workout.error.reps_negative')]
     private ?int $repetitions = null;
 
     #[ORM\Column]
-    #[Assert\NotNull]
-    #[Assert\PositiveOrZero]
+    #[Assert\NotNull(message: 'workout.error.weight_required')]
+    #[Assert\PositiveOrZero(message: 'workout.error.weight_negative')]
     private ?float $weight = null;
 
     #[ORM\Column]
@@ -84,5 +84,10 @@ class ExerciseSet
         $this->workoutExercise = $workoutExercise;
 
         return $this;
+    }
+
+    public function getVolume(): float
+    {
+        return (float) ($this->repetitions ?? 0) * ($this->weight ?? 0.0);
     }
 }
