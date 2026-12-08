@@ -3,6 +3,9 @@
 namespace App\Controller;
 
 use App\Entity\User;
+use App\Entity\Workout;
+use App\Repository\WorkoutRepository;
+use App\Security\Voter\OwnerVoter;
 use App\Service\WorkoutHistoryService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -21,6 +24,19 @@ class WorkoutHistoryController extends AbstractController
         return $this->render('workout/history.html.twig', [
             'history' => $historyService->getPage($user, $this->requestedPage($request)),
         ]);
+    }
+
+    #[Route('/dashboard/workouts/{id}', name: 'app_workout_show', requirements: ['id' => '\d+'], methods: ['GET'])]
+    public function show(int $id, WorkoutRepository $workoutRepository): Response
+    {
+        $workout = $workoutRepository->findDetailed($id);
+        if (!$workout instanceof Workout) {
+            throw $this->createNotFoundException();
+        }
+
+        $this->denyAccessUnlessGranted(OwnerVoter::VIEW, $workout);
+
+        return $this->render('workout/show.html.twig', ['workout' => $workout]);
     }
 
     /**

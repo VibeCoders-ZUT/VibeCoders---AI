@@ -114,10 +114,10 @@ class WorkoutHistoryControllerTest extends WebTestCase
         self::assertSame('3', trim($first->filter('td')->eq(2)->text()));
         // 8 × 80 + 6 × 82,5 + 5 × 100 = 1635, zapis ze spacją tysięcy
         self::assertSame("1\u{00A0}635", trim($first->filter('td')->eq(3)->text()));
-        self::assertSame(
-            '/dashboard/workouts/' . $newer->getId() . '/edit',
-            $first->filter('th a')->attr('href')
-        );
+        $showUrl = '/dashboard/workouts/' . $newer->getId();
+        self::assertSame($showUrl, $first->filter('th a')->attr('href'));
+        self::assertSame($showUrl, $first->filter('td.workout-history-actions a')->eq(0)->attr('href'));
+        self::assertSame($showUrl . '/edit', $first->filter('td.workout-history-actions a')->eq(1)->attr('href'));
 
         $second = $rows->eq(1);
         self::assertStringContainsString('Nogi i pośladki', $second->filter('th')->text());

@@ -18,6 +18,24 @@ class WorkoutRepository extends ServiceEntityRepository
         parent::__construct($registry, Workout::class);
     }
 
+    /**
+     * Wczytuje trening razem z ćwiczeniami i seriami jednym zapytaniem, żeby podgląd nie wykonywał zapytań w pętli.
+     */
+    public function findDetailed(int $id): ?Workout
+    {
+        return $this->createQueryBuilder('w')
+            ->addSelect('we', 'ex', 'es')
+            ->leftJoin('w.workoutExercises', 'we')
+            ->leftJoin('we.exercise', 'ex')
+            ->leftJoin('we.exerciseSets', 'es')
+            ->andWhere('w.id = :id')
+            ->setParameter('id', $id)
+            ->orderBy('we.id', 'ASC')
+            ->addOrderBy('es.setNumber', 'ASC')
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
     public function countByUser(User $user): int
     {
         return (int) $this->createQueryBuilder('w')

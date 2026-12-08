@@ -102,3 +102,6 @@
         text-align: left;
     }
 }
+
+.workout-history-actions .workout-icon-btn { display: inline-grid; vertical-align: middle; }
+.workout-history-actions .workout-icon-btn + .workout-icon-btn { margin-left: 8px; }
