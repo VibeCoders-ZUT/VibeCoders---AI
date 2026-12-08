@@ -1,0 +1,51 @@
+{# Stronicowanie: podsumowanie zakresu i numery stron. Zawsze pokazuje pierwszą, ostatnią i sąsiednie strony, a przerwy zastępuje wielokropkiem. #}
+{% macro pagination(route, history) %}
+    {% set page = history.page %}
+    {% set pages = history.pages %}
+    <div class="ui-pagination">
+        <p class="ui-pagination-summary">
+            {{ 'pagination.summary'|trans({
+                '%first%': history.first,
+                '%last%': history.last,
+                '%total%': history.total,
+                '%per_page%': history.per_page
+            }) }}
+        </p>
+        {% if pages > 1 %}
+            <nav class="ui-pagination-nav" aria-label="{{ 'pagination.label'|trans }}">
+                {% if page > 1 %}
+                    <a class="ui-pagination-link" href="{{ path(route, {page: page - 1}) }}" rel="prev"
+                       aria-label="{{ 'pagination.previous'|trans }}"><span aria-hidden="true">‹</span></a>
+                {% else %}
+                    <span class="ui-pagination-link is-disabled" aria-hidden="true">‹</span>
+                {% endif %}
+
+                {% for number in 1..pages %}
+                    {# Strona jest widoczna, gdy jest pierwsza, ostatnia albo sąsiaduje z bieżącą. Przerwa pojawia się raz przed pominiętym odcinkiem. #}
+                    {% set visible = number == 1 or number == pages or (number - page)|abs <= 1 %}
+                    {% set before = number - 1 %}
+                    {% set previous_visible = before >= 1 and (before == 1 or before == pages or (before - page)|abs <= 1) %}
+                    {% if visible %}
+                        {% if number > 1 and not previous_visible %}
+                            <span class="ui-pagination-gap" aria-hidden="true">…</span>
+                        {% endif %}
+                        {% if number == page %}
+                            <span class="ui-pagination-link is-current" aria-current="page"
+                                  aria-label="{{ 'pagination.page'|trans({'%page%': number}) }}">{{ number }}</span>
+                        {% else %}
+                            <a class="ui-pagination-link" href="{{ path(route, {page: number}) }}"
+                               aria-label="{{ 'pagination.page'|trans({'%page%': number}) }}">{{ number }}</a>
+                        {% endif %}
+                    {% endif %}
+                {% endfor %}
+
+                {% if page < pages %}
+                    <a class="ui-pagination-link" href="{{ path(route, {page: page + 1}) }}" rel="next"
+                       aria-label="{{ 'pagination.next'|trans }}"><span aria-hidden="true">›</span></a>
+                {% else %}
+                    <span class="ui-pagination-link is-disabled" aria-hidden="true">›</span>
+                {% endif %}
+            </nav>
+        {% endif %}
+    </div>
+{% endmacro %}

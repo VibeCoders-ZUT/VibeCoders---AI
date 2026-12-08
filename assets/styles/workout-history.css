@@ -1,0 +1,104 @@
+/* Historia treningów: tabela na komputerze, na telefonie (poniżej 768 px) lista kart bez poziomego przewijania. */
+.workout-history-table-wrap {
+    border: 1px solid #e6e6e6;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #fff;
+}
+
+.workout-history-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .9375rem;
+}
+
+.workout-history-table th,
+.workout-history-table td {
+    padding: 12px 16px;
+    text-align: left;
+    vertical-align: middle;
+}
+
+.workout-history-table thead th {
+    background: #f7f7f8;
+    color: var(--muted);
+    font-size: .8125rem;
+    font-weight: 600;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.workout-history-table tbody tr { border-top: 1px solid #ececec; }
+.workout-history-table tbody tr:hover { background: #fafafa; }
+
+.workout-history-table .is-number {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.workout-history-name { font-weight: 600; }
+
+.workout-history-link {
+    display: inline-block;
+    min-height: 24px;
+    color: var(--ink);
+    text-underline-offset: 3px;
+}
+
+.workout-history-weekday {
+    display: block;
+    color: var(--muted);
+    font-size: .8125rem;
+    font-weight: 400;
+    text-transform: capitalize;
+}
+
+.workout-history-actions {
+    width: 1%;
+    white-space: nowrap;
+    text-align: right;
+}
+
+@media (max-width: 767px) {
+    .workout-history-table,
+    .workout-history-table tbody,
+    .workout-history-table tr,
+    .workout-history-table td,
+    .workout-history-table th[scope="row"] {
+        display: block;
+        width: 100%;
+    }
+
+    .workout-history-table thead { display: none; }
+
+    .workout-history-table tbody tr {
+        display: grid;
+        gap: 6px;
+        padding: 14px 16px;
+    }
+
+    .workout-history-table th,
+    .workout-history-table td { padding: 0; }
+
+    .workout-history-name { font-size: 1rem; }
+
+    .workout-history-table td[data-label] {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        text-align: right;
+    }
+
+    .workout-history-table td[data-label]::before {
+        content: attr(data-label);
+        color: var(--muted);
+        text-align: left;
+    }
+
+    .workout-history-actions {
+        width: 100%;
+        padding-top: 6px;
+        text-align: left;
+    }
+}

@@ -1,0 +1,97 @@
+{% extends 'base.html.twig' %}
+{% import 'components/_form.html.twig' as ui %}
+{% import 'components/_pagination.html.twig' as pager %}
+
+{% block title %}{{ 'workout.history.page_title'|trans }}{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/workouts.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/workout-history.css') }}">
+{% endblock %}
+
+{% block main_attributes %} class="site-shell workout-main"{% endblock %}
+
+{% block body %}
+    <div class="workout-container">
+        <header class="workout-page-header">
+            <div class="workout-page-header-copy">
+                <p class="workout-eyebrow">{{ 'workout.history.eyebrow'|trans }}</p>
+                <h1>{{ 'workout.history.title'|trans }}</h1>
+                <p class="workout-lead">{{ 'workout.history.lead'|trans }}</p>
+            </div>
+            <a class="workout-btn workout-btn--primary" href="{{ path('app_workout_new') }}">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+                {{ 'workout.history.add'|trans }}
+            </a>
+        </header>
+
+        {% for message in app.flashes('workout_success') %}
+            {{ ui.notice(message, 'success') }}
+        {% endfor %}
+
+        <section class="workout-info-card" aria-labelledby="workout-history-heading">
+            <h2 id="workout-history-heading">{{ 'workout.history.list_heading'|trans({'%total%': history.total}) }}</h2>
+
+            {% if history.items is empty %}
+                <div class="workout-empty-state">
+                    <strong>{{ 'workout.history.empty_title'|trans }}</strong>
+                    <p>{{ 'workout.history.empty_text'|trans }}</p>
+                    <a class="workout-btn workout-btn--primary" href="{{ path('app_workout_new') }}">
+                        {{ 'workout.history.add'|trans }}
+                    </a>
+                </div>
+            {% else %}
+                <div class="workout-history-table-wrap">
+                    <table class="workout-history-table">
+                        <caption class="sr-only">{{ 'workout.history.table_caption'|trans }}</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ 'workout.history.column_name'|trans }}</th>
+                                <th scope="col">{{ 'workout.history.column_date'|trans }}</th>
+                                <th scope="col" class="is-number">{{ 'workout.history.column_exercises'|trans }}</th>
+                                <th scope="col" class="is-number">{{ 'workout.history.column_sets'|trans }}</th>
+                                <th scope="col" class="is-number">{{ 'workout.history.column_volume'|trans }}</th>
+                                <th scope="col"><span class="sr-only">{{ 'workout.history.column_actions'|trans }}</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in history.items %}
+                                {% set workout = item.workout %}
+                                <tr>
+                                    <th scope="row" class="workout-history-name">
+                                        <a class="workout-history-link" href="{{ path('app_workout_edit', {id: workout.id}) }}">
+                                            {{ workout.name }}
+                                        </a>
+                                        <span class="workout-history-weekday">{{ workout.date|pl_weekday }}</span>
+                                    </th>
+                                    <td data-label="{{ 'workout.history.column_date'|trans }}">{{ workout.date|date('d.m.Y') }}</td>
+                                    <td class="is-number" data-label="{{ 'workout.history.column_exercises'|trans }}">
+                                        {{ item.exercise_count }}
+                                    </td>
+                                    <td class="is-number" data-label="{{ 'workout.history.column_sets'|trans }}">
+                                        {{ item.set_count }}
+                                    </td>
+                                    <td class="is-number" data-label="{{ 'workout.history.column_volume'|trans }}">
+                                        {{ item.volume|pl_number }}
+                                    </td>
+                                    <td class="workout-history-actions">
+                                        <a class="workout-icon-btn" href="{{ path('app_workout_edit', {id: workout.id}) }}"
+                                           aria-label="{{ 'workout.history.edit_aria'|trans({'%name%': workout.name}) }}"
+                                           title="{{ 'workout.history.edit'|trans }}">
+                                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                 stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/>
+                                            </svg>
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {{ pager.pagination('app_workout_history', history) }}
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}
