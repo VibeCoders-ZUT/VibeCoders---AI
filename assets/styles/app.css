@@ -143,6 +143,37 @@ a.site-nav-item:hover, .site-action:hover { background: #eee; }
 
 .site-footer p { max-width: 640px; margin: 0; }
 
+.site-footer-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 18px;
+}
+
+.site-footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 16px;
+}
+
+.site-footer-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--ink);
+    font-size: .9375rem;
+    text-underline-offset: 3px;
+}
+
+.site-footer-link:hover {
+    color: var(--focus);
+}
+
+.site-footer-copy {
+    white-space: nowrap;
+}
+
 .site-dashboard {
     padding-block: 32px 64px;
     overflow-wrap: anywhere;
