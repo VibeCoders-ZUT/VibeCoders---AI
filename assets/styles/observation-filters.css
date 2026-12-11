@@ -1,0 +1,103 @@
+.observation-filter-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: end;
+    margin-top: 16px;
+}
+
+.observation-filter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    grid-column: 1 / -1;
+}
+
+.observation-filter-error {
+    color: #b91c1c;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin: 16px 0;
+    font-size: 15px;
+}
+
+@media (max-width: 640px) {
+    .observation-filter-form {
+        grid-template-columns: 1fr;
+    }
+
+    .observation-filter-actions {
+        flex-direction: column;
+    }
+
+    .observation-filter-actions > * {
+        width: 100%;
+        justify-content: center;
+    }
+}
+.observation-record-selector {
+    grid-column: 1 / -1;
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid #e2e2e6;
+    border-radius: 12px;
+}
+
+.observation-record-selector legend {
+    font-weight: 600;
+    padding: 0 8px;
+}
+
+.observation-record-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 8px;
+    margin-top: 16px;
+    max-height: 240px;
+    overflow-y: auto;
+}
+
+.observation-record-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    min-height: 44px;
+    background: #f4f4f5;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.observation-record-option input {
+    width: 18px;
+    height: 18px;
+    accent-color: #111113;
+}
+
+@media (max-width: 640px) {
+    .observation-record-options {
+        grid-template-columns: 1fr;
+    }
+}
+.observation-filter-form select {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid #e2e2e6;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #111113;
+    font: inherit;
+}
+
+.observation-filter-hint {
+    grid-column: 1 / -1;
+}
+
+.observation-filter-form select:focus-visible {
+    outline: 2px solid #111113;
+    outline-offset: 2px;
+}

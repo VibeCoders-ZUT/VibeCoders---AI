@@ -1,0 +1,191 @@
+<section class="workout-info-card"
+         aria-labelledby="statistics-comparison-heading">
+
+    <h2 id="statistics-comparison-heading">
+        Porównanie wyników z różnych treningów
+    </h2>
+
+    <p class="measure-card-subtitle">
+        Zaznacz dwa treningi, aby porównać wyniki
+        wybranego ćwiczenia.
+    </p>
+
+    {% if comparison_error %}
+        <p class="observation-filter-error" role="alert">
+            {{ comparison_error }}
+        </p>
+    {% endif %}
+
+    {% if statistics.workouts is empty %}
+
+        <div class="workout-empty-state" role="status">
+            <p>Brak treningów zawierających wybrane ćwiczenie.</p>
+        </div>
+
+    {% else %}
+
+        <form method="get"
+              action="{{ path('app_statistics') }}">
+
+            <input type="hidden"
+                   name="exercise"
+                   value="{{ selected_exercise.id }}">
+
+            <input type="hidden"
+                   name="from"
+                   value="{{ filter_from }}">
+
+            <input type="hidden"
+                   name="to"
+                   value="{{ filter_to }}">
+
+            <input type="hidden" name="compare[]" value="">
+
+            <div class="statistics-table-wrap">
+                <table class="statistics-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Porównaj</th>
+                            <th scope="col">Data</th>
+                            <th scope="col">Trening</th>
+                            <th scope="col">Najlepsza seria</th>
+                            <th scope="col">Maks. (kg)</th>
+                            <th scope="col">Objętość (kg)</th>
+                            <th scope="col">Serie</th>
+                            <th scope="col">Zmiana maks.</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for workout in statistics.workouts %}
+                            <tr>
+                                <td>
+                                    <input type="checkbox"
+                                           name="compare[]"
+                                           value="{{ workout.workout_id }}"
+                                           aria-label="Porównaj {{ workout.workout_name }} z {{ workout.date|date('d.m.Y') }}"
+                                           {% if workout.workout_id in selected_ids %}
+                                               checked
+                                           {% endif %}>
+                                </td>
+
+                                <td>
+                                    {{ workout.date|date('d.m.Y') }}
+                                </td>
+
+                                <td>
+                                    <a href="{{ path('app_workout_show', {
+                                        id: workout.workout_id
+                                    }) }}">
+                                        {{ workout.workout_name }}
+                                    </a>
+                                </td>
+
+                                <td>
+                                    {{ workout.best_set_repetitions }} × {{ workout.maximum_weight|pl_number }} kg
+                                </td>
+
+                                <td>
+                                    {{ workout.maximum_weight|pl_number }}
+                                </td>
+
+                                <td>
+                                    {{ workout.volume|pl_number }}
+                                </td>
+
+                                <td>
+                                    {{ workout.set_count }}
+                                </td>
+
+                                <td>
+                                    {% if workout.difference is null %}
+                                        —
+                                    {% else %}
+                                        {{ workout.difference > 0 ? '+' : '' }}{{ workout.difference|pl_number }} kg
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <button type="submit"
+                    class="workout-btn workout-btn--primary">
+                Porównaj treningi
+            </button>
+        </form>
+
+        {% if comparison|length == 2 %}
+
+            {% set a = comparison[0] %}
+            {% set b = comparison[1] %}
+
+            <div class="statistics-comparison-grid">
+
+                {% for item in comparison %}
+                    <section class="statistics-comparison-card">
+                        <h3>
+                            Trening {{ loop.first ? 'A' : 'B' }}
+                            · {{ item.date|date('d.m.Y') }}
+                        </h3>
+
+                        <div>
+                            <span>Maks. ciężar</span>
+                            <strong>{{ item.maximum_weight|pl_number }} kg</strong>
+                        </div>
+
+                        <div>
+                            <span>Objętość</span>
+                            <strong>{{ item.volume|pl_number }} kg</strong>
+                        </div>
+
+                        <div>
+                            <span>Serie</span>
+                            <strong>{{ item.set_count }}</strong>
+                        </div>
+                    </section>
+                {% endfor %}
+
+                <section class="statistics-comparison-card
+                                statistics-comparison-card--difference">
+
+                    <h3>Różnica A − B</h3>
+
+                    {% set differences = [
+                        {
+                            label: 'Maks. ciężar',
+                            value: (a.maximum_weight - b.maximum_weight)|round(2),
+                            unit: 'kg'
+                        },
+                        {
+                            label: 'Objętość',
+                            value: (a.volume - b.volume)|round(2),
+                            unit: 'kg'
+                        },
+                        {
+                            label: 'Serie',
+                            value: a.set_count - b.set_count,
+                            unit: ''
+                        }
+                    ] %}
+
+                    {% for difference in differences %}
+                        <div>
+                            <span>{{ difference.label }}</span>
+                            <strong>
+                                {{ difference.value > 0 ? '+' : '' }}{{ difference.value|pl_number }}
+                                {{ difference.unit }}
+                            </strong>
+                        </div>
+                    {% endfor %}
+
+                </section>
+
+            </div>
+
+        {% endif %}
+
+    {% endif %}
+
+</section>

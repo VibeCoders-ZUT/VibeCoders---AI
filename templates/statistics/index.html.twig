@@ -1,0 +1,168 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Statystyki treningowe – Wykresix{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/workouts.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/workout-history.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/measurements.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/observation-filters.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/time-series-chart.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/statistics.css') }}">
+{% endblock %}
+
+{% block javascripts %}
+    {{ importmap('app') }}
+{% endblock %}
+
+{% block main_attributes %} class="site-shell workout-main"{% endblock %}
+
+{% block body %}
+    <div class="workout-container">
+
+        <header class="workout-page-header">
+            <div class="workout-page-header-copy">
+                <p class="workout-eyebrow">Statystyki</p>
+                <h1>Statystyki treningowe</h1>
+                <p class="workout-lead">
+                    Analizuj postęp siłowy i zmiany wyników
+                    w wybranym okresie.
+                </p>
+            </div>
+        </header>
+
+        <section class="workout-info-card">
+            <h2>Okres analizy</h2>
+
+            {% if error %}
+                <p class="observation-filter-error" role="alert">
+                    {{ error }}
+                </p>
+            {% endif %}
+
+            <form method="get"
+                  action="{{ path('app_statistics') }}"
+                  class="observation-filter-form">
+
+                <div class="measure-field">
+                    <label for="statistics-from">Od</label>
+                    <input type="date"
+                           id="statistics-from"
+                           name="from"
+                           value="{{ filter_from }}">
+                </div>
+
+                <div class="measure-field">
+                    <label for="statistics-to">Do</label>
+                    <input type="date"
+                           id="statistics-to"
+                           name="to"
+                           value="{{ filter_to }}">
+                </div>
+
+                <div class="measure-field">
+                    <label for="statistics-exercise">Ćwiczenie</label>
+
+                    <select id="statistics-exercise" name="exercise">
+                        {% if exercises is empty %}
+                            <option value="0">Brak ćwiczeń</option>
+                        {% endif %}
+
+                        {% for exercise in exercises %}
+                            <option value="{{ exercise.id }}"
+                                {% if selected_exercise and selected_exercise.id == exercise.id %}
+                                    selected
+                                {% endif %}>
+                                {{ exercise.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="observation-filter-actions">
+                    <button class="workout-btn workout-btn--primary"
+                            type="submit">
+                        Zastosuj
+                    </button>
+
+                    <a class="workout-btn"
+                       href="{{ path('app_statistics') }}">
+                        Wyczyść
+                    </a>
+                </div>
+            </form>
+        </section>
+
+        {% if not error %}
+
+            <div class="statistics-metrics">
+
+                <section class="statistics-metric">
+                    <span>Treningi w okresie</span>
+                    <strong>{{ workout_count }}</strong>
+                    <small>Wszystkie zapisane treningi</small>
+                </section>
+
+                <section class="statistics-metric">
+                    <span>Najlepszy wynik</span>
+                    <strong>
+                        {{ statistics.best_weight is defined and statistics.best_weight is not null
+                            ? statistics.best_weight|pl_number ~ ' kg'
+                            : '—' }}
+                    </strong>
+                    <small>Maksymalny ciężar w okresie</small>
+                </section>
+
+                <section class="statistics-metric">
+                    <span>Ostatni wynik</span>
+                    <strong>
+                        {{ statistics.latest_weight is defined and statistics.latest_weight is not null
+                            ? statistics.latest_weight|pl_number ~ ' kg'
+                            : '—' }}
+                    </strong>
+                    <small>Ostatni trening z ćwiczeniem</small>
+                </section>
+
+                <section class="statistics-metric">
+                    <span>Zmiana obciążenia w okresie</span>
+                    <strong>
+                        {% if statistics.total_progress is defined and statistics.total_progress is not null %}
+                            {{ statistics.total_progress > 0 ? '+' : '' }}{{ statistics.total_progress|pl_number }} kg
+                        {% else %}
+                            —
+                        {% endif %}
+                    </strong>
+                    <small>Względem pierwszego wyniku</small>
+                </section>
+
+            </div>
+
+            {% if statistics is not null %}
+
+                {% include 'components/_time_series_chart.html.twig' with {
+                    chart_id: 'workout-statistics-chart',
+                    title: 'Obciążenie w wybranym ćwiczeniu',
+                    description: selected_exercise.name,
+                    chart: statistics.chart,
+                    points: statistics.points,
+                    date_label: 'Data treningu',
+                    value_label: 'Obciążenie',
+                    unit: 'kg'
+                } only %}
+
+                {% include 'statistics/_comparison.html.twig' %}
+
+            {% else %}
+                <section class="workout-info-card">
+                    <p role="status">Brak ćwiczeń do analizy.</p>
+                </section>
+            {% endif %}
+<div class="statistics-secondary-grid">
+
+    {% include 'statistics/_weekly_workouts.html.twig' %}
+
+</div>
+        {% endif %}
+
+    </div>
+{% endblock %}

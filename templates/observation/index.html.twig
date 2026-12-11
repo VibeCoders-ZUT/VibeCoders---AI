@@ -4,6 +4,8 @@
 {% block title %}{{ category.name }} – {{ 'observation.page_title'|trans }}{% endblock %}
 
 {% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/time-series-chart.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/observation-filters.css') }}">
     <link rel="stylesheet" href="{{ asset('styles/workouts.css') }}">
     <link rel="stylesheet" href="{{ asset('styles/workout-history.css') }}">
     <link rel="stylesheet" href="{{ asset('styles/measurements.css') }}">
@@ -128,7 +130,19 @@
                 </div>
             </form>
         </section>
+{% include 'observation/_filters.html.twig' %}
 
+{% if points is defined and not filter_error|default(null) %}
+    {% include 'components/_time_series_chart.html.twig' with {
+        chart_id: 'observation-chart',
+        title: 'Wykres obserwacji',
+        description: 'Zmiana zapisanych wartości w czasie.',
+        points: points,
+        chart: chart,
+        date_label: 'Data',
+        value_label: 'Wartość'
+    } only %}
+{% endif %}
         <section class="workout-info-card" aria-labelledby="observation-list-heading">
             <div class="measure-card-head">
                 <h2 id="observation-list-heading">{{ 'observation.list.heading'|trans({'%total%': rows|length}) }}</h2>
