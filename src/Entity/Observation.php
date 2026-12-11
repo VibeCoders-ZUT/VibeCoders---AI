@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Repository\ObservationRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: ObservationRepository::class)]
 class Observation
@@ -15,9 +16,11 @@ class Observation
     private ?int $id = null;
 
     #[ORM\Column(type: Types::DATE_IMMUTABLE)]
+    #[Assert\NotNull(message: 'observation.error.date_required')]
     private ?\DateTimeImmutable $date = null;
 
     #[ORM\Column]
+    #[Assert\NotNull(message: 'observation.error.value_required')]
     private ?float $value = null;
 
     #[ORM\ManyToOne(inversedBy: 'observations')]

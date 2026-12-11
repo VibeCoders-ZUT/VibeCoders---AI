@@ -1,0 +1,173 @@
+/* Style modułu kategorii i obserwacji z edycją inline – mobile first, zgodne z makietami w Figmie. */
+.category-create-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.category-create-input {
+    flex: 1 1 260px;
+}
+
+.category-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    border-top: 1px solid #ececef;
+}
+
+.category-item {
+    padding-block: 14px;
+    border-bottom: 1px solid #ececef;
+}
+
+.category-item-display {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.category-item-display[hidden] {
+    display: none;
+}
+
+.category-item-info {
+    min-width: 0;
+    flex: 1 1 240px;
+}
+
+.category-item-name {
+    display: inline-block;
+    color: var(--ink);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.category-item-name:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.category-item-meta {
+    margin: 4px 0 0;
+    color: var(--muted);
+    font-size: .875rem;
+}
+
+.category-item-actions,
+.category-header-actions,
+.category-inline-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.category-inline-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.category-inline-form[hidden] {
+    display: none;
+}
+
+.category-inline-field {
+    flex: 1 1 260px;
+}
+
+.observation-create-form {
+    display: grid;
+    gap: 14px;
+}
+
+.observation-create-submit {
+    display: flex;
+    align-items: flex-end;
+}
+
+.observation-inline-input {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid #c9c9d0;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+}
+
+.observation-inline-input--number {
+    text-align: right;
+}
+
+.observation-inline-input[aria-invalid="true"] {
+    border-color: var(--danger);
+    background: #fffaf9;
+}
+
+.observation-delta {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.observation-row-actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.observation-row-actions[hidden],
+[data-inline-display][hidden],
+[data-inline-form][hidden] {
+    display: none;
+}
+
+.observation-table tr.is-inline-editing {
+    background: #fafafc;
+}
+
+@media (max-width: 767px) {
+    .category-create-form,
+    .category-inline-form {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .observation-inline-input--number {
+        text-align: left;
+    }
+
+    .observation-table td[data-label] {
+        align-items: flex-start;
+    }
+
+    .observation-table td[data-label] > div[data-inline-form] {
+        width: 100%;
+    }
+}
+
+@media (min-width: 768px) {
+    .observation-create-form {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+        align-items: start;
+    }
+
+    .observation-create-submit {
+        padding-top: 26px;
+    }
+
+    .observation-inline-input {
+        max-width: 210px;
+    }
+}

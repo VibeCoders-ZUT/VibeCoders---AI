@@ -1,0 +1,27 @@
+{# Okno potwierdzenia usunięcia pojedynczej obserwacji z tłem kategorii (OBS-4, UŻY-7). #}
+{% extends 'observation/index.html.twig' %}
+
+{% block layout_attributes %} inert{% endblock %}
+
+{% block javascripts %}
+    <script defer src="{{ asset('delete-dialog.js') }}"></script>
+{% endblock %}
+
+{% block overlay %}
+    {% embed 'components/_delete_dialog.html.twig' with {
+        title: 'observation.delete.title',
+        cancel_url: cancel_url,
+        action_url: action_url,
+        csrf_id: csrf_id,
+        submit_label: 'observation.delete.submit',
+        form_error: delete_error
+    } %}
+        {% block dialog_description %}
+            {{ 'observation.delete.description'|trans({
+                '%date%': observation.date|date('d.m.Y'),
+                '%value%': observation.value|pl_number
+            }) }}
+            <strong>{{ 'observation.delete.irreversible'|trans }}</strong>
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

@@ -1,0 +1,281 @@
+{% extends 'base.html.twig' %}
+{% import 'components/_form.html.twig' as ui %}
+
+{% block title %}{{ category.name }} – {{ 'observation.page_title'|trans }}{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/workouts.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/workout-history.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/measurements.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/categories.css') }}">
+{% endblock %}
+
+{% block javascripts %}
+    {{ importmap('app') }}
+{% endblock %}
+
+{% block main_attributes %} class="site-shell workout-main"{% endblock %}
+
+{% block body %}
+    <div class="workout-container" data-controller="inline-editor">
+        <a class="workout-back-link" href="{{ path('app_categories') }}">
+            <span aria-hidden="true">←</span> {{ 'category.title'|trans }}
+        </a>
+
+        <div data-inline-row data-inline-id="header">
+            <header class="workout-page-header" data-inline-display{% if renaming_category %} hidden{% endif %}>
+                <div class="workout-page-header-copy">
+                    <p class="workout-eyebrow">{{ 'observation.eyebrow'|trans }}</p>
+                    <h1>{{ category.name }}</h1>
+                </div>
+                <div class="category-header-actions">
+                    <a class="workout-btn workout-btn--sm"
+                       href="{{ path('app_category_observations', {id: category.id, rename: 1}) }}"
+                       data-action="click->inline-editor#open">
+                        {{ 'category.action.rename'|trans }}
+                    </a>
+                    <a class="workout-btn workout-btn--sm workout-btn--danger-outline"
+                       href="{{ path('app_category_delete', {id: category.id, from: 'observations'}) }}">
+                        {{ 'category.action.delete_full'|trans }}
+                    </a>
+                </div>
+            </header>
+
+            <form method="post"
+                  action="{{ path('app_category_rename', {id: category.id}) }}"
+                  class="workout-info-card category-inline-form"
+                  data-inline-form
+                  data-turbo="false"
+                  {% if not renaming_category %}hidden{% endif %}>
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('category_rename_' ~ category.id) }}">
+                <input type="hidden" name="return_to" value="observations">
+                <div class="measure-field category-inline-field">
+                    {{ ui.label('header-rename-category', 'category.field.name', required: true, class: 'measure-field-label') }}
+                    <input type="text"
+                           id="header-rename-category"
+                           name="name"
+                           value="{{ renaming_category and rename_value is not null ? rename_value : category.name }}"
+                           data-original-value="{{ category.name }}"
+                           data-inline-focus
+                           maxlength="255"
+                           required
+                           {{ ui.field_attributes('header-rename-category', renaming_category ? rename_error : null) }}>
+                    {% if renaming_category and rename_error %}
+                        {{ ui.field_error('header-rename-category', rename_error) }}
+                    {% endif %}
+                </div>
+                <div class="category-inline-actions">
+                    <button class="workout-btn workout-btn--primary workout-btn--sm" type="submit">
+                        {{ 'category.action.save'|trans }}
+                    </button>
+                    <a class="workout-btn workout-btn--sm"
+                       href="{{ path('app_category_observations', {id: category.id}) }}"
+                       data-action="click->inline-editor#cancel">
+                        {{ 'form.cancel'|trans }}
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        {% for message in app.flashes('category_success') %}
+            {{ ui.notice(message, 'success') }}
+        {% endfor %}
+        {% for message in app.flashes('observation_success') %}
+            {{ ui.notice(message, 'success') }}
+        {% endfor %}
+
+        {{ ui.notice(error) }}
+
+        <section class="workout-info-card" aria-labelledby="observation-new-heading">
+            <h2 id="observation-new-heading">{{ 'observation.new.heading'|trans }}</h2>
+
+            <form method="post"
+                  action="{{ path('app_category_observations', {id: category.id}) }}"
+                  id="observation-create-form"
+                  class="observation-create-form"
+                  novalidate
+                  data-turbo="false">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('observation_create_' ~ category.id) }}">
+
+                <div class="measure-field">
+                    {{ ui.label('observation-date', 'observation.field.date', required: true, class: 'measure-field-label') }}
+                    <input type="date"
+                           id="observation-date"
+                           name="date"
+                           value="{{ date }}"
+                           required
+                           {{ ui.field_attributes('observation-date', field_errors.date|default(null)) }}>
+                    {{ ui.field_error('observation-date', field_errors.date|default(null)) }}
+                </div>
+
+                <div class="measure-field">
+                    {{ ui.label('observation-value', 'observation.field.value', required: true, class: 'measure-field-label') }}
+                    <input type="text"
+                           inputmode="decimal"
+                           id="observation-value"
+                           name="value"
+                           value="{{ value }}"
+                           placeholder="{{ 'observation.placeholder.value'|trans }}"
+                           required
+                           {{ ui.field_attributes('observation-value', field_errors.value|default(null)) }}>
+                    {{ ui.field_error('observation-value', field_errors.value|default(null)) }}
+                </div>
+
+                <div class="observation-create-submit">
+                    <button class="workout-btn workout-btn--primary" type="submit">
+                        {{ 'observation.action.add'|trans }}
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <section class="workout-info-card" aria-labelledby="observation-list-heading">
+            <div class="measure-card-head">
+                <h2 id="observation-list-heading">{{ 'observation.list.heading'|trans({'%total%': rows|length}) }}</h2>
+                <p class="measure-card-subtitle">{{ 'observation.list.hint'|trans }}</p>
+            </div>
+
+            {% if rows is empty %}
+                <div class="workout-empty-state">
+                    <p><strong>{{ 'observation.empty.title'|trans }}</strong></p>
+                    <p>{{ 'observation.empty.text'|trans }}</p>
+                </div>
+            {% else %}
+                <div class="workout-history-table-wrap">
+                    <table class="workout-history-table observation-table">
+                        <caption class="sr-only">{{ 'observation.list.table_caption'|trans }}</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ 'observation.column.date'|trans }}</th>
+                                <th scope="col" class="is-number">{{ 'observation.column.value'|trans }}</th>
+                                <th scope="col" class="is-number">{{ 'observation.column.change'|trans }}</th>
+                                <th scope="col" class="workout-history-actions">{{ 'observation.column.actions'|trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in rows %}
+                                {% set obs = row.observation %}
+                                {% set is_editing = editing_observation_id == obs.id %}
+                                {% set form_id = 'obs-inline-form-' ~ obs.id %}
+                                {% set row_date_value = is_editing and edit_date is not null ? edit_date : obs.date|date('Y-m-d') %}
+                                {% set row_val_value = is_editing and edit_value is not null ? edit_value : obs.value|pl_number %}
+                                {% set row_date_error = is_editing ? edit_errors.date|default(null) : null %}
+                                {% set row_val_error = is_editing ? edit_errors.value|default(null) : null %}
+                                {% set row_form_error = is_editing ? edit_errors.form|default(null) : null %}
+
+                                <tr data-inline-row data-inline-id="{{ obs.id }}" class="{% if is_editing %}is-inline-editing{% endif %}">
+                                    <th scope="row" class="workout-history-name">
+                                        <div data-inline-display{% if is_editing %} hidden{% endif %}>
+                                            <time datetime="{{ obs.date|date('Y-m-d') }}">{{ obs.date|date('d.m.Y') }}</time>
+                                            <span class="workout-history-weekday">{{ obs.date|pl_weekday }}</span>
+                                        </div>
+                                        <div data-inline-form{% if not is_editing %} hidden{% endif %}>
+                                            <label class="sr-only" for="obs-edit-date-{{ obs.id }}">{{ 'observation.field.date'|trans }}</label>
+                                            <input type="date"
+                                                   id="obs-edit-date-{{ obs.id }}"
+                                                   name="date"
+                                                   form="{{ form_id }}"
+                                                   value="{{ row_date_value }}"
+                                                   data-original-value="{{ obs.date|date('Y-m-d') }}"
+                                                   class="observation-inline-input"
+                                                   required
+                                                   {{ ui.field_attributes('obs-edit-date-' ~ obs.id, row_date_error) }}>
+                                            {% if row_date_error %}
+                                                {{ ui.field_error('obs-edit-date-' ~ obs.id, row_date_error) }}
+                                            {% endif %}
+                                        </div>
+                                    </th>
+
+                                    <td class="is-number" data-label="{{ 'observation.column.value'|trans }}">
+                                        <div data-inline-display{% if is_editing %} hidden{% endif %}>
+                                            <strong>{{ obs.value|pl_number }}</strong>
+                                        </div>
+                                        <div data-inline-form{% if not is_editing %} hidden{% endif %}>
+                                            <label class="sr-only" for="obs-edit-value-{{ obs.id }}">{{ 'observation.field.value'|trans }}</label>
+                                            <input type="text"
+                                                   inputmode="decimal"
+                                                   id="obs-edit-value-{{ obs.id }}"
+                                                   name="value"
+                                                   form="{{ form_id }}"
+                                                   value="{{ row_val_value }}"
+                                                   data-original-value="{{ obs.value|pl_number }}"
+                                                   data-inline-focus
+                                                   class="observation-inline-input observation-inline-input--number"
+                                                   required
+                                                   {{ ui.field_attributes('obs-edit-value-' ~ obs.id, row_val_error) }}>
+                                            {% if row_val_error %}
+                                                {{ ui.field_error('obs-edit-value-' ~ obs.id, row_val_error) }}
+                                            {% endif %}
+                                            {% if row_form_error %}
+                                                {{ ui.field_error('obs-edit-form-' ~ obs.id, row_form_error) }}
+                                            {% endif %}
+                                        </div>
+                                    </td>
+
+                                    <td class="is-number observation-delta" data-label="{{ 'observation.column.change'|trans }}">
+                                        {% if row.delta is null %}
+                                            —
+                                        {% elseif row.delta == 0 %}
+                                            ±0
+                                        {% elseif row.delta > 0 %}
+                                            +{{ row.delta|pl_number }}
+                                        {% else %}
+                                            −{{ (row.delta|abs)|pl_number }}
+                                        {% endif %}
+                                    </td>
+
+                                    <td class="workout-history-actions">
+                                        <form id="{{ form_id }}"
+                                              method="post"
+                                              action="{{ path('app_observation_edit', {id: obs.id}) }}"
+                                              novalidate
+                                              data-turbo="false"
+                                              hidden>
+                                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('observation_edit_' ~ obs.id) }}">
+                                        </form>
+
+                                        <div class="observation-row-actions" data-inline-display{% if is_editing %} hidden{% endif %}>
+                                            <a class="workout-icon-btn"
+                                               href="{{ path('app_category_observations', {id: category.id, edit: obs.id}) }}"
+                                               data-action="click->inline-editor#open"
+                                               title="{{ 'observation.action.edit'|trans }}"
+                                               aria-label="{{ 'observation.action.edit_aria'|trans({'%date%': obs.date|date('d.m.Y')}) }}">
+                                                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                                    <path d="M4 20h4L19 9l-4-4L4 16v4z"/>
+                                                    <path d="m13.5 6.5 4 4"/>
+                                                </svg>
+                                            </a>
+                                            <a class="workout-icon-btn workout-icon-btn--danger"
+                                               href="{{ path('app_observation_delete', {id: obs.id}) }}"
+                                               title="{{ 'observation.action.delete'|trans }}"
+                                               aria-label="{{ 'observation.action.delete_aria'|trans({'%date%': obs.date|date('d.m.Y')}) }}">
+                                                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                     stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                                    <path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/>
+                                                </svg>
+                                            </a>
+                                        </div>
+
+                                        <div class="observation-row-actions" data-inline-form{% if not is_editing %} hidden{% endif %}>
+                                            <button class="workout-btn workout-btn--primary workout-btn--sm"
+                                                    type="submit"
+                                                    form="{{ form_id }}">
+                                                {{ 'category.action.save'|trans }}
+                                            </button>
+                                            <a class="workout-btn workout-btn--sm"
+                                               href="{{ path('app_category_observations', {id: category.id}) }}"
+                                               data-action="click->inline-editor#cancel">
+                                                {{ 'form.cancel'|trans }}
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

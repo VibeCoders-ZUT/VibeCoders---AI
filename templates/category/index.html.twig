@@ -1,0 +1,170 @@
+{% extends 'base.html.twig' %}
+{% import 'components/_form.html.twig' as ui %}
+
+{% macro observations_count_label(count) %}
+    {%- set last_digit = count % 10 -%}
+    {%- set last_two = count % 100 -%}
+    {%- set form = count == 1 ? 'one' : (last_digit >= 2 and last_digit <= 4 and (last_two < 12 or last_two > 14) ? 'few' : 'many') -%}
+    {{- ('category.observations_' ~ form)|trans({'%count%': count}) -}}
+{% endmacro %}
+
+{% block title %}{{ 'category.page_title'|trans }}{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/workouts.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/measurements.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/categories.css') }}">
+{% endblock %}
+
+{% block javascripts %}
+    {{ importmap('app') }}
+{% endblock %}
+
+{% block main_attributes %} class="site-shell workout-main"{% endblock %}
+
+{% block body %}
+    <div class="workout-container" data-controller="inline-editor">
+        <header class="workout-page-header">
+            <div class="workout-page-header-copy">
+                <p class="workout-eyebrow">{{ 'measurement.eyebrow'|trans }}</p>
+                <h1>{{ 'category.title'|trans }}</h1>
+                <p class="workout-lead">{{ 'category.lead'|trans }}</p>
+            </div>
+        </header>
+
+        {% include 'measurement/_subnav.html.twig' with {active_tab: 'categories'} %}
+
+        {% for message in app.flashes('category_success') %}
+            {{ ui.notice(message, 'success') }}
+        {% endfor %}
+        {% for message in app.flashes('category_error') %}
+            {{ ui.notice(message, 'error') }}
+        {% endfor %}
+
+        {{ ui.notice(error) }}
+
+        <section class="workout-info-card" aria-labelledby="category-new-heading">
+            <div class="measure-card-head">
+                <h2 id="category-new-heading">{{ 'category.new.heading'|trans }}</h2>
+                <p class="measure-card-subtitle">{{ 'category.new.subtitle'|trans }}</p>
+            </div>
+
+            <form method="post" action="{{ path('app_categories') }}" id="category-create-form" class="category-create-form" novalidate data-turbo="false">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('category_create') }}">
+                <div class="measure-field category-create-input">
+                    {{ ui.label('category-name', 'category.field.name', required: true, class: 'measure-field-label') }}
+                    <input type="text"
+                           id="category-name"
+                           name="name"
+                           value="{{ name }}"
+                           maxlength="255"
+                           placeholder="{{ 'category.placeholder.name'|trans }}"
+                           required
+                           {{ ui.field_attributes('category-name', field_errors.name|default(null)) }}>
+                    {{ ui.field_error('category-name', field_errors.name|default(null)) }}
+                </div>
+                <button class="workout-btn workout-btn--primary" type="submit">
+                    {{ 'category.action.create'|trans }}
+                </button>
+            </form>
+        </section>
+
+        <section class="workout-info-card" aria-labelledby="category-list-heading">
+            <h2 id="category-list-heading">{{ 'category.list.heading'|trans({'%total%': summaries|length}) }}</h2>
+
+            {% if summaries is empty %}
+                <div class="workout-empty-state">
+                    <p><strong>{{ 'category.empty.title'|trans }}</strong></p>
+                    <p>{{ 'category.empty.text'|trans }}</p>
+                </div>
+            {% else %}
+                <ul class="category-list">
+                    {% for summary in summaries %}
+                        {% set category = summary.category %}
+                        {% set is_editing = editing_id == category.id %}
+                        <li class="category-item" data-inline-row data-inline-id="{{ category.id }}">
+                            <div class="category-item-display" data-inline-display{% if is_editing %} hidden{% endif %}>
+                                <div class="category-item-info">
+                                    <a class="category-item-name" href="{{ path('app_category_observations', {id: category.id}) }}">
+                                        {{ category.name }}
+                                    </a>
+                                    <p class="category-item-meta">
+                                        {% if summary.observation_count > 0 and summary.latest_observation %}
+                                            {{ _self.observations_count_label(summary.observation_count) }}
+                                            · {{ 'category.meta.latest'|trans({
+                                                '%value%': summary.latest_observation.value|pl_number,
+                                                '%date%': summary.latest_observation.date|date('d.m.Y')
+                                            }) }}
+                                        {% else %}
+                                            {{ 'category.meta.no_observations'|trans }}
+                                        {% endif %}
+                                    </p>
+                                </div>
+
+                                <div class="category-item-actions">
+                                    <a class="workout-btn workout-btn--sm" href="{{ path('app_category_observations', {id: category.id}) }}">
+                                        {{ 'category.action.open'|trans }}
+                                    </a>
+                                    <a class="workout-icon-btn"
+                                       href="{{ path('app_categories', {edit: category.id}) }}"
+                                       data-action="click->inline-editor#open"
+                                       title="{{ 'category.action.rename'|trans }}"
+                                       aria-label="{{ 'category.action.rename_aria'|trans({'%name%': category.name}) }}">
+                                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M4 20h4L19 9l-4-4L4 16v4z"/>
+                                            <path d="m13.5 6.5 4 4"/>
+                                        </svg>
+                                    </a>
+                                    <a class="workout-icon-btn workout-icon-btn--danger"
+                                       href="{{ path('app_category_delete', {id: category.id}) }}"
+                                       title="{{ 'category.action.delete'|trans }}"
+                                       aria-label="{{ 'category.action.delete_aria'|trans({'%name%': category.name}) }}">
+                                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/>
+                                        </svg>
+                                    </a>
+                                </div>
+                            </div>
+
+                            <form method="post"
+                                  action="{{ path('app_category_rename', {id: category.id}) }}"
+                                  class="category-inline-form"
+                                  data-inline-form
+                                  data-turbo="false"
+                                  {% if not is_editing %}hidden{% endif %}>
+                                <input type="hidden" name="_csrf_token" value="{{ csrf_token('category_rename_' ~ category.id) }}">
+                                <div class="measure-field category-inline-field">
+                                    {{ ui.label('rename-category-' ~ category.id, 'category.field.name', required: true, class: 'measure-field-label') }}
+                                    <input type="text"
+                                           id="rename-category-{{ category.id }}"
+                                           name="name"
+                                           value="{{ is_editing and rename_value is not null ? rename_value : category.name }}"
+                                           data-original-value="{{ category.name }}"
+                                           data-inline-focus
+                                           maxlength="255"
+                                           required
+                                           {{ ui.field_attributes('rename-category-' ~ category.id, is_editing ? rename_error : null) }}>
+                                    {% if is_editing and rename_error %}
+                                        {{ ui.field_error('rename-category-' ~ category.id, rename_error) }}
+                                    {% endif %}
+                                </div>
+                                <div class="category-inline-actions">
+                                    <button class="workout-btn workout-btn--primary workout-btn--sm" type="submit">
+                                        {{ 'category.action.save'|trans }}
+                                    </button>
+                                    <a class="workout-btn workout-btn--sm"
+                                       href="{{ path('app_categories') }}"
+                                       data-action="click->inline-editor#cancel">
+                                        {{ 'form.cancel'|trans }}
+                                    </a>
+                                </div>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}
