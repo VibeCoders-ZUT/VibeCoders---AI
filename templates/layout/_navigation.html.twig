@@ -4,7 +4,7 @@
 {% set items = [
     {icon: 'dashboard', label: 'dashboard.menu', route: 'app_dashboard', active: current_route in ['app_dashboard', 'app_exercises']},
     {icon: 'workouts', label: 'navigation.workouts', route: 'app_workout_history', active: current_route in ['app_workout_history', 'app_workout_show', 'app_workout_new', 'app_workout_edit', 'app_workout_delete']},
-    {icon: 'measurements', label: 'navigation.measurements'},
+    {icon: 'measurements', label: 'navigation.measurements', route: 'app_measurements', active: current_route in ['app_measurements', 'app_measurement_edit', 'app_measurement_delete']},
     {icon: 'statistics', label: 'navigation.statistics'},
     {icon: 'profile', label: 'profile.title', route: 'app_profile_edit', active: current_route in ['app_profile_edit', 'app_profile_delete']},
 ] %}

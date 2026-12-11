@@ -1,0 +1,122 @@
+{# Pola formularza pomiaru ciała z etykietami, jednostkami i ostrzeżeniem o nietypowej masie (POM-1 – POM-10, BUŻ-2). #}
+{% import 'components/_form.html.twig' as ui %}
+
+{% set error_count = field_errors|length %}
+<div class="measure-error-summary"
+     role="alert"
+     tabindex="-1"
+     data-measurement-form-target="errorSummary"
+     {% if error_count == 0 %}hidden{% endif %}>
+    <p class="measure-error-summary-title">{{ 'measurement.summary.title'|trans }}</p>
+    <p class="measure-error-summary-body" data-measurement-form-target="errorSummaryText">
+        {% if field_errors.values is defined %}
+            {{ field_errors.values|trans }}
+        {% elseif error_count == 1 %}
+            {{ 'measurement.summary.one'|trans }}
+        {% elseif error_count >= 2 and error_count <= 4 %}
+            {{ 'measurement.summary.few'|trans({'%count%': error_count}) }}
+        {% elseif error_count > 4 %}
+            {{ 'measurement.summary.many'|trans({'%count%': error_count}) }}
+        {% endif %}
+    </p>
+</div>
+
+<div class="measure-form-grid">
+    <div class="measure-field">
+        {{ ui.label('measurement-date', 'measurement.field.date', required: true, class: 'measure-field-label') }}
+        <input type="date"
+               id="measurement-date"
+               name="date"
+               value="{{ values.date }}"
+               required
+               data-measurement-form-target="dateInput"
+               data-action="input->measurement-form#handleDateInput"
+               {{ ui.field_attributes('measurement-date', field_errors.date|default(null), 'measurement-date-hint') }}>
+        <div data-field-error="date">{{ ui.field_error('measurement-date', field_errors.date|default(null)) }}</div>
+        <p class="measure-field-hint" id="measurement-date-hint">{{ 'measurement.field.date_hint'|trans }}</p>
+    </div>
+
+    <div class="measure-field measure-field--weight">
+        {{ ui.label('measurement-weight', 'measurement.field.weight', unit: unit_weight, class: 'measure-field-label') }}
+        <div class="measure-input-wrap">
+            <input type="text"
+                   inputmode="decimal"
+                   id="measurement-weight"
+                   name="weight"
+                   value="{{ values.weight }}"
+                   placeholder="{{ 'measurement.placeholder.weight'|trans }}"
+                   class="{% if weight_warnings is not empty and field_errors.weight is not defined %}measure-input--warning{% endif %}"
+                   data-measurement-form-target="weightInput"
+                   data-measurement-numeric="weight"
+                   data-action="input->measurement-form#handleNumericInput"
+                   {{ ui.field_attributes('measurement-weight', field_errors.weight|default(null)) }}>
+            <span class="measure-input-unit" aria-hidden="true">{{ unit_weight }}</span>
+        </div>
+        <div data-field-error="weight">{{ ui.field_error('measurement-weight', field_errors.weight|default(null)) }}</div>
+        <div data-measurement-form-target="weightWarningBox">
+            {% if weight_warnings is not empty and field_errors.weight is not defined %}
+                <div class="measure-warning-box" role="status" data-weight-warning-card data-warning-value="{{ values.weight }}">
+                    {% for warning in weight_warnings %}
+                        <p class="measure-warning-text">
+                            <strong>{{ 'measurement.warning.title'|trans }}</strong>
+                            {{ warning.message_key|trans(warning.params) }}
+                        </p>
+                    {% endfor %}
+                    <div class="measure-warning-actions">
+                        <button class="workout-btn workout-btn--sm"
+                                type="button"
+                                data-action="measurement-form#confirmWeightWarning">
+                            {{ 'measurement.warning.confirm_value'|trans }}
+                        </button>
+                        <button class="workout-link-btn"
+                                type="button"
+                                data-action="measurement-form#fixWeightWarning">
+                            {{ 'measurement.warning.fix_value'|trans }}
+                        </button>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% set circumference_fields = [
+        {name: 'arm', label: 'measurement.field.arm', placeholder: 'measurement.placeholder.arm'},
+        {name: 'chest', label: 'measurement.field.chest', placeholder: 'measurement.placeholder.chest'},
+        {name: 'waist', label: 'measurement.field.waist', placeholder: 'measurement.placeholder.waist'},
+        {name: 'thigh', label: 'measurement.field.thigh', placeholder: 'measurement.placeholder.thigh'},
+    ] %}
+
+    {% for item in circumference_fields %}
+        {% set inputId = 'measurement-' ~ item.name %}
+        <div class="measure-field">
+            {{ ui.label(inputId, item.label, unit: unit_length, class: 'measure-field-label') }}
+            <div class="measure-input-wrap">
+                <input type="text"
+                       inputmode="decimal"
+                       id="{{ inputId }}"
+                       name="{{ item.name }}"
+                       value="{{ values[item.name] }}"
+                       placeholder="{{ item.placeholder|trans }}"
+                       data-measurement-numeric="{{ item.name }}"
+                       data-action="input->measurement-form#handleNumericInput"
+                       {{ ui.field_attributes(inputId, field_errors[item.name]|default(null)) }}>
+                <span class="measure-input-unit" aria-hidden="true">{{ unit_length }}</span>
+            </div>
+            <div data-field-error="{{ item.name }}">
+                {{ ui.field_error(inputId, field_errors[item.name]|default(null)) }}
+            </div>
+        </div>
+    {% endfor %}
+</div>
+
+{% if needs_confirmation %}
+    <div class="ui-notice ui-notice--warning measure-server-warning" role="status">
+        <strong>{{ 'measurement.warning.title'|trans }}</strong>
+        <p>{{ 'measurement.warning.server_notice'|trans }}</p>
+        <div class="measure-server-warning-actions">
+            <button class="workout-btn workout-btn--primary" type="submit" name="confirm_unusual" value="1">
+                {{ 'measurement.warning.server_confirm_submit'|trans }}
+            </button>
+        </div>
+    </div>
+{% endif %}

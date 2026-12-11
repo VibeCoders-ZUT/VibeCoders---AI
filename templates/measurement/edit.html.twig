@@ -1,0 +1,76 @@
+{% extends 'base.html.twig' %}
+{% import 'components/_form.html.twig' as ui %}
+
+{% block title %}{{ 'measurement.edit.page_title'|trans }}{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/workouts.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/measurements.css') }}">
+{% endblock %}
+
+{% block javascripts %}
+    {{ importmap('app') }}
+{% endblock %}
+
+{% block main_attributes %} class="site-shell workout-main"{% endblock %}
+
+{% block body %}
+    <div class="workout-container">
+        <a class="workout-back-link" href="{{ path('app_measurements') }}">
+            <span aria-hidden="true">←</span> {{ 'measurement.title'|trans }}
+        </a>
+
+        <header class="workout-page-header">
+            <div class="workout-page-header-copy">
+                <p class="workout-eyebrow">{{ 'measurement.edit.eyebrow'|trans }}</p>
+                <h1>{{ 'measurement.edit.title'|trans({'%date%': measurement.date|date('d.m.Y')}) }}</h1>
+                <p class="workout-lead">{{ 'measurement.edit.lead'|trans }}</p>
+            </div>
+        </header>
+
+        {{ ui.notice(error) }}
+
+        <section class="workout-info-card" aria-labelledby="measurement-edit-heading">
+            <h2 id="measurement-edit-heading">{{ 'measurement.edit.card_heading'|trans }}</h2>
+
+            <form method="post"
+                  action="{{ path('app_measurement_edit', {id: measurement.id}) }}"
+                  id="measurement-edit-form"
+                  novalidate
+                  data-turbo="false"
+                  data-controller="measurement-form"
+                  data-measurement-form-previous-weight-value="{{ previous_weight is not null ? previous_weight : '' }}"
+                  data-measurement-form-previous-date-value="{{ previous_weight_date|default('') }}"
+                  data-measurement-form-error-date-required-value="{{ 'measurement.error.date_required'|trans }}"
+                  data-measurement-form-error-invalid-number-value="{{ 'measurement.error.invalid_number'|trans }}"
+                  data-measurement-form-error-negative-value="{{ 'measurement.error.negative'|trans }}"
+                  data-measurement-form-error-must-be-positive-value="{{ 'measurement.error.must_be_positive'|trans }}"
+                  data-measurement-form-error-at-least-one-value="{{ 'measurement.error.at_least_one_value'|trans }}"
+                  data-measurement-form-summary-one-value="{{ 'measurement.summary.one'|trans }}"
+                  data-measurement-form-summary-few-value="{{ 'measurement.summary.few'|trans }}"
+                  data-measurement-form-summary-many-value="{{ 'measurement.summary.many'|trans }}"
+                  data-measurement-form-warning-title-value="{{ 'measurement.warning.title'|trans }}"
+                  data-measurement-form-warning-low-value="{{ 'measurement.warning.weight_low'|trans }}"
+                  data-measurement-form-warning-high-value="{{ 'measurement.warning.weight_high'|trans }}"
+                  data-measurement-form-warning-delta-up-value="{{ 'measurement.warning.weight_delta_up'|trans }}"
+                  data-measurement-form-warning-delta-down-value="{{ 'measurement.warning.weight_delta_down'|trans }}"
+                  data-measurement-form-warning-confirm-value="{{ 'measurement.warning.confirm_value'|trans }}"
+                  data-measurement-form-warning-fix-value="{{ 'measurement.warning.fix_value'|trans }}"
+                  data-measurement-form-warning-confirmed-value="{{ 'measurement.warning.confirmed_state'|trans }}"
+                  data-action="submit->measurement-form#handleSubmit">
+
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token(csrf_id) }}">
+                <input type="hidden" name="confirm_unusual" value="0" data-measurement-form-target="confirmUnusualInput">
+
+                {% include 'measurement/_form_fields.html.twig' %}
+
+                <div class="measure-form-footer">
+                    <a class="workout-btn" href="{{ path('app_measurements') }}">{{ 'form.cancel'|trans }}</a>
+                    <button class="workout-btn workout-btn--primary" type="submit">
+                        {{ 'measurement.action.save_changes'|trans }}
+                    </button>
+                </div>
+            </form>
+        </section>
+    </div>
+{% endblock %}
