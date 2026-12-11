@@ -5,4 +5,9 @@
        {% if active_tab == 'measurements' %}aria-current="page"{% endif %}>
         {{ 'measurement.tab.body'|trans }}
     </a>
+    <a class="measure-subnav-tab"
+       href="{{ path('app_categories') }}"
+       {% if active_tab == 'categories' %}aria-current="page"{% endif %}>
+        {{ 'category.tab.title'|trans }}
+    </a>
 </nav>

@@ -1,0 +1,27 @@
+{# Okno potwierdzenia usunięcia kategorii wraz ze wszystkimi obserwacjami (KAT-4, UŻY-7). #}
+{% extends 'category/index.html.twig' %}
+
+{% block layout_attributes %} inert{% endblock %}
+
+{% block javascripts %}
+    <script defer src="{{ asset('delete-dialog.js') }}"></script>
+{% endblock %}
+
+{% block overlay %}
+    {% embed 'components/_delete_dialog.html.twig' with {
+        title: 'category.delete.title',
+        cancel_url: cancel_url,
+        action_url: action_url,
+        csrf_id: csrf_id,
+        submit_label: 'category.delete.submit',
+        form_error: delete_error
+    } %}
+        {% block dialog_description %}
+            {{ 'category.delete.description'|trans({
+                '%name%': category.name,
+                '%count%': observation_count
+            }) }}
+            <strong>{{ 'category.delete.irreversible'|trans }}</strong>
+        {% endblock %}
+    {% endembed %}
+{% endblock %}
