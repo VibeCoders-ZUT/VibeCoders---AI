@@ -16,27 +16,29 @@ class Measurement
     private ?int $id = null;
 
     #[ORM\Column(type: Types::DATE_IMMUTABLE)]
+    #[Assert\NotNull(message: 'measurement.error.date_required')]
     private ?\DateTimeImmutable $date = null;
 
     #[ORM\Column(nullable: true)]
-    #[Assert\Positive]
+    #[Assert\Positive(message: 'measurement.error.must_be_positive')]
     private ?float $weight = null;
 
     #[ORM\Column(nullable: true)]
-    #[Assert\Positive]
+    #[Assert\Positive(message: 'measurement.error.must_be_positive')]
     private ?float $arm = null;
 
     #[ORM\Column(nullable: true)]
-    #[Assert\Positive]
+    #[Assert\Positive(message: 'measurement.error.must_be_positive')]
     private ?float $chest = null;
 
     #[ORM\Column(nullable: true)]
-    #[Assert\Positive]
+    #[Assert\Positive(message: 'measurement.error.must_be_positive')]
     private ?float $waist = null;
 
     #[ORM\Column(nullable: true)]
-    #[Assert\Positive]
+    #[Assert\Positive(message: 'measurement.error.must_be_positive')]
     private ?float $thigh = null;
+
     #[ORM\ManyToOne(inversedBy: 'measurements')]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private ?User $user = null;
@@ -128,5 +130,14 @@ class Measurement
         $this->user = $user;
 
         return $this;
+    }
+
+    public function hasAnyValue(): bool
+    {
+        return $this->weight !== null
+            || $this->arm !== null
+            || $this->chest !== null
+            || $this->waist !== null
+            || $this->thigh !== null;
     }
 }

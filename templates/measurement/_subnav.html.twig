@@ -1,0 +1,8 @@
+{# Wspólny pasek zakładek podmodułów w sekcji Pomiary (zgodny z makietami w Figmie). #}
+<nav class="measure-subnav" aria-label="{{ 'navigation.measurements'|trans }}">
+    <a class="measure-subnav-tab"
+       href="{{ path('app_measurements') }}"
+       {% if active_tab == 'measurements' %}aria-current="page"{% endif %}>
+        {{ 'measurement.tab.body'|trans }}
+    </a>
+</nav>

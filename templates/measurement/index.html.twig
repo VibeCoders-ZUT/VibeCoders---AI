@@ -1,0 +1,183 @@
+{% extends 'base.html.twig' %}
+{% import 'components/_form.html.twig' as ui %}
+
+{% block title %}{{ 'measurement.page_title'|trans }}{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/workouts.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/workout-history.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/measurements.css') }}">
+{% endblock %}
+
+{% block javascripts %}
+    {{ importmap('app') }}
+{% endblock %}
+
+{% block main_attributes %} class="site-shell workout-main"{% endblock %}
+
+{% block body %}
+    <div class="workout-container">
+        <header class="workout-page-header">
+            <div class="workout-page-header-copy">
+                <p class="workout-eyebrow">{{ 'measurement.eyebrow'|trans }}</p>
+                <h1>{{ 'measurement.title'|trans }}</h1>
+                <p class="workout-lead">{{ 'measurement.lead'|trans }}</p>
+            </div>
+        </header>
+
+        {% include 'measurement/_subnav.html.twig' with {active_tab: 'measurements'} %}
+
+        {% for message in app.flashes('measurement_success') %}
+            {{ ui.notice(message, 'success') }}
+        {% endfor %}
+        {% for message in app.flashes('measurement_error') %}
+            {{ ui.notice(message, 'error') }}
+        {% endfor %}
+
+        {{ ui.notice(error) }}
+
+        <section class="workout-info-card" aria-labelledby="measurement-new-heading">
+            <div class="measure-card-head">
+                <h2 id="measurement-new-heading">{{ 'measurement.new.heading'|trans }}</h2>
+                <p class="measure-card-subtitle">{{ 'measurement.new.subtitle'|trans }}</p>
+            </div>
+
+            <form method="post"
+                  action="{{ path('app_measurements') }}"
+                  id="measurement-form"
+                  novalidate
+                  data-turbo="false"
+                  data-controller="measurement-form"
+                  data-measurement-form-previous-weight-value="{{ previous_weight is not null ? previous_weight : '' }}"
+                  data-measurement-form-previous-date-value="{{ previous_weight_date|default('') }}"
+                  data-measurement-form-error-date-required-value="{{ 'measurement.error.date_required'|trans }}"
+                  data-measurement-form-error-invalid-number-value="{{ 'measurement.error.invalid_number'|trans }}"
+                  data-measurement-form-error-negative-value="{{ 'measurement.error.negative'|trans }}"
+                  data-measurement-form-error-must-be-positive-value="{{ 'measurement.error.must_be_positive'|trans }}"
+                  data-measurement-form-error-at-least-one-value="{{ 'measurement.error.at_least_one_value'|trans }}"
+                  data-measurement-form-summary-one-value="{{ 'measurement.summary.one'|trans }}"
+                  data-measurement-form-summary-few-value="{{ 'measurement.summary.few'|trans }}"
+                  data-measurement-form-summary-many-value="{{ 'measurement.summary.many'|trans }}"
+                  data-measurement-form-warning-title-value="{{ 'measurement.warning.title'|trans }}"
+                  data-measurement-form-warning-low-value="{{ 'measurement.warning.weight_low'|trans }}"
+                  data-measurement-form-warning-high-value="{{ 'measurement.warning.weight_high'|trans }}"
+                  data-measurement-form-warning-delta-up-value="{{ 'measurement.warning.weight_delta_up'|trans }}"
+                  data-measurement-form-warning-delta-down-value="{{ 'measurement.warning.weight_delta_down'|trans }}"
+                  data-measurement-form-warning-confirm-value="{{ 'measurement.warning.confirm_value'|trans }}"
+                  data-measurement-form-warning-fix-value="{{ 'measurement.warning.fix_value'|trans }}"
+                  data-measurement-form-warning-confirmed-value="{{ 'measurement.warning.confirmed_state'|trans }}"
+                  data-action="submit->measurement-form#handleSubmit">
+
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('measurement_create') }}">
+                <input type="hidden" name="confirm_unusual" value="0" data-measurement-form-target="confirmUnusualInput">
+
+                {% include 'measurement/_form_fields.html.twig' %}
+
+                <div class="measure-form-footer">
+                    <p class="measure-form-note">{{ 'measurement.form.note'|trans }}</p>
+                    <button class="workout-btn workout-btn--primary" type="submit">
+                        {{ 'measurement.action.save'|trans }}
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <section class="workout-info-card" aria-labelledby="measurement-history-heading">
+            <div class="measure-history-header">
+                <div>
+                    <h2 id="measurement-history-heading">
+                        {{ 'measurement.history.heading'|trans({'%total%': measurements|length}) }}
+                    </h2>
+                    <p class="measure-card-subtitle">{{ 'measurement.history.subtitle'|trans }}</p>
+                </div>
+
+                <form class="measure-filter-form" method="get" action="{{ path('app_measurements') }}" data-turbo="false">
+                    <div class="measure-filter-field">
+                        <label for="filter-from">{{ 'measurement.filter.from'|trans }}</label>
+                        <input type="date" id="filter-from" name="from" value="{{ filter_from }}">
+                    </div>
+                    <div class="measure-filter-field">
+                        <label for="filter-to">{{ 'measurement.filter.to'|trans }}</label>
+                        <input type="date" id="filter-to" name="to" value="{{ filter_to }}">
+                    </div>
+                    <div class="measure-filter-actions">
+                        <button class="workout-btn workout-btn--sm" type="submit">{{ 'measurement.filter.apply'|trans }}</button>
+                        {% if filter_from != '' or filter_to != '' %}
+                            <a class="workout-link-btn" href="{{ path('app_measurements') }}">{{ 'measurement.filter.clear'|trans }}</a>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+
+            {% if measurements is empty %}
+                <div class="workout-empty-state">
+                    <p><strong>{{ 'measurement.history.empty_title'|trans }}</strong></p>
+                    <p>{{ 'measurement.history.empty_text'|trans }}</p>
+                </div>
+            {% else %}
+                <div class="workout-history-table-wrap">
+                    <table class="workout-history-table">
+                        <caption class="sr-only">{{ 'measurement.history.table_caption'|trans }}</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ 'measurement.column.date'|trans }}</th>
+                                <th scope="col" class="is-number">{{ 'measurement.column.weight'|trans({'%unit%': unit_weight}) }}</th>
+                                <th scope="col" class="is-number">{{ 'measurement.column.arm'|trans({'%unit%': unit_length}) }}</th>
+                                <th scope="col" class="is-number">{{ 'measurement.column.chest'|trans({'%unit%': unit_length}) }}</th>
+                                <th scope="col" class="is-number">{{ 'measurement.column.waist'|trans({'%unit%': unit_length}) }}</th>
+                                <th scope="col" class="is-number">{{ 'measurement.column.thigh'|trans({'%unit%': unit_length}) }}</th>
+                                <th scope="col" class="workout-history-actions">{{ 'measurement.column.actions'|trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in measurements %}
+                                <tr>
+                                    <th scope="row" class="workout-history-name">
+                                        <time datetime="{{ item.date|date('Y-m-d') }}">{{ item.date|date('d.m.Y') }}</time>
+                                        <span class="workout-history-weekday">{{ item.date|pl_weekday }}</span>
+                                    </th>
+                                    <td class="is-number" data-label="{{ 'measurement.column.weight'|trans({'%unit%': unit_weight}) }}">
+                                        {{ item.weight is not null ? item.weight|pl_number : '—' }}
+                                    </td>
+                                    <td class="is-number" data-label="{{ 'measurement.column.arm'|trans({'%unit%': unit_length}) }}">
+                                        {{ item.arm is not null ? item.arm|pl_number : '—' }}
+                                    </td>
+                                    <td class="is-number" data-label="{{ 'measurement.column.chest'|trans({'%unit%': unit_length}) }}">
+                                        {{ item.chest is not null ? item.chest|pl_number : '—' }}
+                                    </td>
+                                    <td class="is-number" data-label="{{ 'measurement.column.waist'|trans({'%unit%': unit_length}) }}">
+                                        {{ item.waist is not null ? item.waist|pl_number : '—' }}
+                                    </td>
+                                    <td class="is-number" data-label="{{ 'measurement.column.thigh'|trans({'%unit%': unit_length}) }}">
+                                        {{ item.thigh is not null ? item.thigh|pl_number : '—' }}
+                                    </td>
+                                    <td class="workout-history-actions">
+                                        <a class="workout-icon-btn"
+                                           href="{{ path('app_measurement_edit', {id: item.id}) }}"
+                                           title="{{ 'measurement.action.edit'|trans }}"
+                                           aria-label="{{ 'measurement.action.edit_aria'|trans({'%date%': item.date|date('d.m.Y')}) }}">
+                                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                 stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M4 20h4L19 9l-4-4L4 16v4z"/>
+                                                <path d="m13.5 6.5 4 4"/>
+                                            </svg>
+                                        </a>
+                                        <a class="workout-icon-btn workout-icon-btn--danger"
+                                           href="{{ path('app_measurement_delete', {id: item.id}) }}"
+                                           title="{{ 'measurement.action.delete'|trans }}"
+                                           aria-label="{{ 'measurement.action.delete_aria'|trans({'%date%': item.date|date('d.m.Y')}) }}">
+                                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                 stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                                <path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/>
+                                            </svg>
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+{% endblock %}

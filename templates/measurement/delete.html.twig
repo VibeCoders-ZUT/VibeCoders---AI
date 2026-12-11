@@ -1,0 +1,24 @@
+{# Okno potwierdzenia usunięcia pomiaru z zablokowanym tłem historii (POM-7, UŻY-7). #}
+{% extends 'measurement/index.html.twig' %}
+
+{% block layout_attributes %} inert{% endblock %}
+
+{% block javascripts %}
+    <script defer src="{{ asset('delete-dialog.js') }}"></script>
+{% endblock %}
+
+{% block overlay %}
+    {% embed 'components/_delete_dialog.html.twig' with {
+        title: 'measurement.delete.title',
+        cancel_url: cancel_url,
+        action_url: action_url,
+        csrf_id: csrf_id,
+        submit_label: 'measurement.delete.submit',
+        form_error: delete_error
+    } %}
+        {% block dialog_description %}
+            {{ 'measurement.delete.description'|trans({'%date%': measurement.date|date('d.m.Y')}) }}
+            <strong>{{ 'measurement.delete.irreversible'|trans }}</strong>
+        {% endblock %}
+    {% endembed %}
+{% endblock %}
