@@ -1,0 +1,78 @@
+<section class="workout-info-card"
+         aria-labelledby="weekly-workouts-heading">
+
+    <h2 id="weekly-workouts-heading">
+        Liczba treningów w tygodniu
+    </h2>
+
+    <p class="measure-card-subtitle">
+        Ostatnie 12 tygodni w analizowanym okresie.
+        Tydzień zaczyna się w poniedziałek.
+    </p>
+
+    {% set total = 0 %}
+
+    {% for point in weekly_points %}
+        {% set total = total + point.value %}
+    {% endfor %}
+
+    {% if total == 0 %}
+
+        <div class="workout-empty-state" role="status">
+            <p>Brak treningów w analizowanych tygodniach.</p>
+        </div>
+
+    {% else %}
+
+        <p class="statistics-axis-label">
+            Liczba treningów
+        </p>
+
+        <div class="statistics-weekly-chart">
+            {{ render_chart(weekly_chart, {
+                role: 'img',
+                'aria-labelledby': 'weekly-workouts-heading',
+                'aria-describedby': 'weekly-workouts-axis'
+            }) }}
+        </div>
+
+        <p id="weekly-workouts-axis"
+           class="statistics-axis-label statistics-axis-label--center">
+            Tydzień (od poniedziałku)
+        </p>
+
+        <details class="statistics-weekly-table">
+            <summary>Pokaż dane w tabeli</summary>
+
+            <div class="statistics-table-wrap">
+
+                <table class="statistics-table
+                              statistics-table--compact">
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Początek tygodnia</th>
+                            <th scope="col">Liczba treningów</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for point in weekly_points %}
+                            <tr>
+                                <td>
+                                    {{ point.date|date('d.m.Y') }}
+                                </td>
+                                <td>{{ point.value }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </details>
+
+    {% endif %}
+
+</section>
