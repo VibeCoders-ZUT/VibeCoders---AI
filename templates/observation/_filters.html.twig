@@ -1,0 +1,82 @@
+<section class="workout-info-card"
+         aria-labelledby="observation-filter-heading">
+
+    <div class="measure-card-head">
+        <h2 id="observation-filter-heading">Filtry</h2>
+        <p class="measure-card-subtitle">
+            Wybierz zakres dat wyświetlanych obserwacji.
+        </p>
+    </div>
+
+    {% if filter_error|default(null) %}
+        <p class="observation-filter-error" role="alert">
+            {{ filter_error }}
+        </p>
+    {% endif %}
+
+    <form method="get"
+          action="{{ path('app_category_observations', {id: category.id}) }}"
+          class="observation-filter-form">
+
+        <div class="measure-field">
+            <label for="filter-from" class="measure-field-label">
+                Data od
+            </label>
+
+            <input type="date"
+                   id="filter-from"
+                   name="from"
+                   value="{{ filter_from|default('') }}">
+        </div>
+
+        <div class="measure-field">
+            <label for="filter-to" class="measure-field-label">
+                Data do
+            </label>
+
+            <input type="date"
+                   id="filter-to"
+                   name="to"
+                   value="{{ filter_to|default('') }}">
+        </div>
+{% if available_observations|default([]) is not empty %}
+    <fieldset class="observation-record-selector">
+        <legend>Wybierz obserwacje</legend>
+
+        <p class="measure-card-subtitle">
+            Brak zaznaczenia oznacza wyświetlenie wszystkich rekordów.
+        </p>
+
+        <div class="observation-record-options">
+            {% for observation in available_observations %}
+                <label class="observation-record-option">
+                    <input type="checkbox"
+                           name="observations[]"
+                           value="{{ observation.id }}"
+                           {% if observation.id in selected_ids|default([]) %}
+                               checked
+                           {% endif %}>
+
+                    <span>
+                        {{ observation.date|date('d.m.Y') }}
+                        —
+                        {{ observation.value|pl_number }}
+                    </span>
+                </label>
+            {% endfor %}
+        </div>
+    </fieldset>
+{% endif %}
+        <div class="observation-filter-actions">
+            <button type="submit"
+                    class="workout-btn workout-btn--primary">
+                Zastosuj filtry
+            </button>
+
+            <a class="workout-btn"
+               href="{{ path('app_category_observations', {id: category.id}) }}">
+                Wyczyść
+            </a>
+        </div>
+    </form>
+</section>

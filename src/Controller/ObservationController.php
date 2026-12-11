@@ -2,6 +2,9 @@
 
 namespace App\Controller;
 
+use App\Service\DateRangeService;
+use App\Service\ObservationVisualizationService;
+use InvalidArgumentException;
 use App\Entity\Category;
 use App\Entity\Observation;
 use App\Entity\User;
@@ -30,7 +33,9 @@ class ObservationController extends AbstractController
         Request $request,
         CategoryRepository $categoryRepository,
         ObservationRepository $observationRepository,
-        ObservationService $observationService
+        ObservationService $observationService,
+        DateRangeService $dateRangeService,
+        ObservationVisualizationService $visualizationService
     ): Response {
         $category = $categoryRepository->find($id);
         if (!$category instanceof Category) {
@@ -67,14 +72,59 @@ class ObservationController extends AbstractController
             }
         }
 
-        $observations = $observationRepository->findChronologicalByCategory($category);
+        $from = $request->query->getString('from');
+        $to = $request->query->getString('to');
+        $filterError = null;
+        $rawIds = $request->query->all()['observations'] ?? [];
+        $selectedIds = [];
+
+        if (is_array($rawIds)) {
+            foreach ($rawIds as $rawId) {
+                if (is_string($rawId) && ctype_digit($rawId)) {
+                    $idValue = (int) $rawId;
+
+                    if ($idValue > 0) {
+                        $selectedIds[] = $idValue;
+                    }
+                }
+            }
+        }
+
+        $selectedIds = array_values(array_unique($selectedIds));
+        try {
+            $range = $dateRangeService->parse($from, $to);
+
+            $visualization = $visualizationService->getVisualization(
+                $user,
+                $category,
+                $range['from'],
+                $range['to'],
+                $selectedIds
+            );
+        } catch (InvalidArgumentException $exception) {
+            $filterError = $exception->getMessage();
+
+            $visualization = [
+                'rows' => [],
+                'points' => [],
+                'chart' => null,
+                'total' => 0,
+                'has_data' => false,
+            'available_observations' => [],
+            ];
+        }
         $editingObservationId = $request->query->getInt('edit');
         $renamingCategory = $request->query->getString('rename') === '1';
         $hasErrors = $error !== null || $fieldErrors !== [];
 
         return $this->render('observation/index.html.twig', [
             'category' => $category,
-            'rows' => $observationService->buildRowsWithDeltas($observations),
+            'rows' => $visualization['rows'],
+        'chart' => $visualization['chart'],
+        'points' => $visualization['points'],
+        'filter_from' => $from,
+        'filter_to' => $to,
+        'filter_error' => $filterError,
             'date' => $date,
             'value' => $value,
             'error' => $error,
@@ -148,6 +198,7 @@ class ObservationController extends AbstractController
             'renaming_category' => false,
             'rename_value' => null,
             'rename_error' => null,
+
         ], new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 

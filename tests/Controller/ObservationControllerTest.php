@@ -171,4 +171,116 @@ class ObservationControllerTest extends WebTestCase
         $client->request('GET', '/dashboard/observations/' . $obs->getId() . '/delete');
         self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
     }
+    public function testObservationFilters(): void
+    {
+        $client = static::createClient();
+        $em = $this->resetDatabase($client);
+
+        $user = (new User())
+        ->setEmail('filters@example.com')
+        ->setPassword('hashed');
+
+        $category = (new Category())
+        ->setUser($user)
+        ->setName('Test filtrowania');
+
+        $em->persist($user);
+        $em->persist($category);
+
+        $observations = [];
+
+        foreach (
+            [
+            '2026-12-01' => 80.0,
+            '2026-12-05' => 85.0,
+            '2026-12-10' => 90.0,
+            ] as $date => $value
+        ) {
+            $observation = (new Observation())
+            ->setCategory($category)
+            ->setDate(new DateTimeImmutable($date))
+            ->setValue($value);
+
+            $em->persist($observation);
+
+            $observations[] = $observation;
+        }
+
+        $em->flush();
+
+        $client->loginUser($user);
+
+        $url = '/dashboard/categories/'
+        . $category->getId()
+        . '/observations';
+
+        // Wszystkie obserwacje.
+        $crawler = $client->request('GET', $url);
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(
+            3,
+            $crawler->filter('.observation-table tbody tr')
+        );
+
+        // Filtrowanie według zakresu dat.
+        $crawler = $client->request(
+            'GET',
+            $url . '?from=2026-12-05&to=2026-12-10'
+        );
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(
+            2,
+            $crawler->filter('.observation-table tbody tr')
+        );
+
+        // Wybór pojedynczej obserwacji.
+        $crawler = $client->request(
+            'GET',
+            $url . '?observations[]=' . $observations[1]->getId()
+        );
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(
+            1,
+            $crawler->filter('.observation-table tbody tr')
+        );
+
+        // Wybór dwóch obserwacji.
+        $crawler = $client->request(
+            'GET',
+            $url
+            . '?observations[]=' . $observations[0]->getId()
+            . '&observations[]=' . $observations[2]->getId()
+        );
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(
+            2,
+            $crawler->filter('.observation-table tbody tr')
+        );
+
+        // Brak danych w wybranym zakresie.
+        $crawler = $client->request(
+            'GET',
+            $url . '?from=2025-01-01&to=2025-01-31'
+        );
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(
+            0,
+            $crawler->filter('.observation-table tbody tr')
+        );
+
+        // Nieprawidłowy zakres dat.
+        $client->request(
+            'GET',
+            $url . '?from=2026-12-10&to=2026-12-01'
+        );
+
+        self::assertSelectorExists(
+            '.observation-filter-error'
+        );
+    }
 }

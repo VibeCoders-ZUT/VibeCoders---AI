@@ -2,6 +2,7 @@
 
 namespace App\Repository;
 
+use Doctrine\DBAL\Types\Types;
 use App\Entity\Measurement;
 use App\Entity\User;
 use DateTimeImmutable;
@@ -36,12 +37,12 @@ class MeasurementRepository extends ServiceEntityRepository
 
         if ($from !== null) {
             $qb->andWhere('m.date >= :from')
-                ->setParameter('from', $from);
+                ->setParameter('from', $from, Types::DATE_IMMUTABLE);
         }
 
         if ($to !== null) {
             $qb->andWhere('m.date <= :to')
-                ->setParameter('to', $to);
+                ->setParameter('to', $to, Types::DATE_IMMUTABLE);
         }
 
         return $qb->getQuery()->getResult();
