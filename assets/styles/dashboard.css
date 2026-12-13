@@ -1,0 +1,17 @@
+.dashboard-heading { margin-bottom: 24px; }
+.dashboard-heading p { overflow-wrap: anywhere; }
+.dashboard-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-block: 0 24px; }
+.dashboard-metrics dt { color: var(--muted); }
+.dashboard-metrics dd {
+    margin: 0;
+    font-size: clamp(1.375rem, 3vw, 2rem);
+    font-weight: 700;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+.site-action.dashboard-primary-action { background: var(--ink); color: #fff; }
+.site-action.dashboard-primary-action:hover { background: #363636; }
+
+@media (max-width: 767px) {
+    .dashboard-metrics { grid-template-columns: 1fr; }
+}

@@ -4,7 +4,6 @@ namespace App\Service;
 
 use DateTimeImmutable;
 use DateTimeZone;
-use InvalidArgumentException;
 
 class DateRangeService
 {
@@ -13,13 +12,11 @@ class DateRangeService
      */
     public function parse(string $from, string $to): array
     {
-        $start = $this->parseDate($from);
-        $end = $this->parseDate($to);
+        $start = $this->parseDate($from, 'from');
+        $end = $this->parseDate($to, 'to');
 
         if ($start !== null && $end !== null && $start > $end) {
-            throw new InvalidArgumentException(
-                'Data początkowa nie może być późniejsza niż końcowa.'
-            );
+            throw new FormValidationException(['to' => 'Data początkowa nie może być późniejsza niż końcowa.']);
         }
 
         return [
@@ -28,7 +25,7 @@ class DateRangeService
         ];
     }
 
-    private function parseDate(string $input): ?DateTimeImmutable
+    private function parseDate(string $input, string $field): ?DateTimeImmutable
     {
         $input = trim($input);
 
@@ -36,16 +33,12 @@ class DateRangeService
             return null;
         }
 
-        $date = DateTimeImmutable::createFromFormat(
-            '!Y-m-d',
-            $input,
-            new DateTimeZone('Europe/Warsaw')
-        );
+        $date = preg_match('/^\d{4}-\d{2}-\d{2}$/D', $input)
+            ? DateTimeImmutable::createFromFormat('!Y-m-d', $input, new DateTimeZone('Europe/Warsaw'))
+            : false;
 
         if ($date === false || $date->format('Y-m-d') !== $input) {
-            throw new InvalidArgumentException(
-                'Podano nieprawidłową datę.'
-            );
+            throw new FormValidationException([$field => 'Podano nieprawidłową datę.']);
         }
 
         return $date;

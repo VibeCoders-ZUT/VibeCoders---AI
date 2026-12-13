@@ -1,0 +1,10 @@
+{% set filters = {from: filter_from, to: filter_to} %}
+{% if selected_exercise %}
+    {% set filters = filters|merge({exercise: selected_exercise.id}) %}
+{% endif %}
+<nav class="site-dashboard-actions" aria-label="{{ 'navigation.statistics'|trans }}">
+    <a class="site-action" href="{{ path('app_statistics', filters) }}"
+       {% if not is_report %}aria-current="page"{% endif %}>{{ 'statistics.training'|trans }}</a>
+    <a class="site-action" href="{{ path('app_statistics_report', filters) }}"
+       {% if is_report %}aria-current="page"{% endif %}>{{ 'statistics.report'|trans }}</a>
+</nav>

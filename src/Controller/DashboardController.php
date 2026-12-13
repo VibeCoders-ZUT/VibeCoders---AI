@@ -3,9 +3,14 @@
 namespace App\Controller;
 
 use App\Entity\User;
+use App\Repository\MeasurementRepository;
+use App\Repository\WorkoutRepository;
 use App\Service\FormValidationException;
+use App\Service\StatisticsDataService;
 use App\Service\UserDeletionService;
 use App\Service\UserProfileService;
+use DateTimeImmutable;
+use DateTimeZone;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,9 +21,24 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 class DashboardController extends AbstractController
 {
     #[Route('/dashboard', name: 'app_dashboard', methods: ['GET'])]
-    public function index(): Response
-    {
-        return $this->render('dashboard/index.html.twig');
+    public function index(
+        #[CurrentUser] User $user,
+        WorkoutRepository $workouts,
+        MeasurementRepository $measurements,
+        StatisticsDataService $statistics
+    ): Response {
+        $today = new DateTimeImmutable('today', new DateTimeZone('Europe/Warsaw'));
+        $latestWorkout = $workouts->findPageByUser($user, 0, 1, through: $today)[0] ?? null;
+
+        return $this->render('dashboard/index.html.twig', [
+            'latest_workout' => $latestWorkout,
+            'monthly_workout_count' => $statistics->countWorkouts(
+                $user,
+                $today->modify('first day of this month'),
+                $today
+            ),
+            'latest_weight' => $measurements->findLatestWeightMeasurement($user),
+        ]);
     }
 
     #[Route('/dashboard/profile', name: 'app_profile_edit', methods: ['GET', 'POST'])]
