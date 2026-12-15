@@ -1,0 +1,93 @@
+{# Karta jednego celu: wartość aktualna i docelowa, pasek postępu, termin oraz informacja o braku danych (CEL-4, CEL-5, CEL-8). #}
+{% macro days_label(count) %}
+    {{- (count == 1 ? 'goal.days_one' : 'goal.days_many')|trans({'%count%': count}) -}}
+{% endmacro %}
+
+{% macro card(progress, actions = true) %}
+    {% set goal = progress.goal %}
+    {% set category = goal.category %}
+    <article class="goal-card{% if progress.achieved %} goal-card--achieved{% endif %}"
+             aria-labelledby="goal-{{ goal.id }}-title">
+        <header class="goal-card-head">
+            <div class="goal-card-title">
+                <h3 id="goal-{{ goal.id }}-title">{{ category.name }}</h3>
+                <p>{{ 'goal.card.target'|trans({'%value%': progress.target|pl_number}) }}</p>
+            </div>
+            {% if progress.achieved %}
+                <span class="goal-badge goal-badge--success">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+                    {{ 'goal.card.achieved'|trans }}
+                </span>
+            {% elseif progress.overdue %}
+                <span class="goal-badge goal-badge--warning">{{ 'goal.card.overdue'|trans }}</span>
+            {% endif %}
+            {% if actions %}
+                <a class="workout-icon-btn"
+                   href="{{ path('app_goal_edit', {id: goal.id}) }}"
+                   aria-label="{{ 'goal.action.edit_aria'|trans({'%category%': category.name}) }}"
+                   title="{{ 'goal.action.edit'|trans }}">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/>
+                    </svg>
+                </a>
+            {% endif %}
+        </header>
+
+        {% if progress.hasData %}
+            <p class="goal-values">
+                <span class="goal-current">{{ progress.current|pl_number }}</span>
+                <span class="goal-values-sep">/</span>
+                <span class="goal-target">{{ progress.target|pl_number }}</span>
+            </p>
+            <div class="goal-progress"
+                 role="progressbar"
+                 aria-valuemin="0"
+                 aria-valuemax="100"
+                 aria-valuenow="{{ progress.percent }}"
+                 aria-label="{{ 'goal.card.aria_progress'|trans({'%category%': category.name}) }}">
+                <span style="width: {{ progress.percent }}%"></span>
+            </div>
+            <p class="goal-progress-meta">
+                <span>{{ 'goal.card.start'|trans({'%value%': progress.start|pl_number}) }}</span>
+                <strong>
+                    {% if progress.achieved %}
+                        {{ 'goal.card.percent_done'|trans({'%percent%': progress.percent ~ '%'}) }}
+                    {% else %}
+                        {{ 'goal.card.percent_remaining'|trans({
+                            '%percent%': progress.percent ~ '%',
+                            '%remaining%': progress.remaining|pl_number
+                        }) }}
+                    {% endif %}
+                </strong>
+            </p>
+        {% else %}
+            <div class="goal-no-data" role="status">
+                <strong>{{ 'goal.card.no_data_title'|trans }}</strong>
+                <p>{{ 'goal.card.no_data_text'|trans({'%category%': category.name}) }}</p>
+                <a class="workout-btn workout-btn--sm" href="{{ path('app_category_observations', {id: category.id}) }}">
+                    {{ 'goal.card.add_observation'|trans }}
+                </a>
+            </div>
+        {% endif %}
+
+        <p class="goal-deadline">
+            {% if progress.achieved %}
+                {{ 'goal.deadline.achieved'|trans({'%date%': goal.deadline|date('d.m.Y')}) }}
+            {% elseif progress.daysLeft > 0 %}
+                {{ 'goal.deadline.future'|trans({
+                    '%date%': goal.deadline|date('d.m.Y'),
+                    '%days%': _self.days_label(progress.daysLeft)
+                }) }}
+            {% elseif progress.daysLeft == 0 %}
+                {{ 'goal.deadline.today'|trans({'%date%': goal.deadline|date('d.m.Y')}) }}
+            {% else %}
+                {{ 'goal.deadline.overdue'|trans({
+                    '%date%': goal.deadline|date('d.m.Y'),
+                    '%days%': _self.days_label(-progress.daysLeft)
+                }) }}
+            {% endif %}
+        </p>
+    </article>
+{% endmacro %}

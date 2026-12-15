@@ -95,6 +95,14 @@ class GoalService
     }
 
     /**
+     * Zapis liczby do pola formularza: przecinek dziesiętny, bez spacji tysięcy i bez zbędnych zer (np. 82,5).
+     */
+    public function formatForInput(float $value): string
+    {
+        return rtrim(rtrim(number_format($value, 2, ',', ''), '0'), ',');
+    }
+
+    /**
      * Oznacza jako osiągnięte cele kategorii, których wartość docelowa została już osiągnięta przez zapisane
      * obserwacje (CEL-6). Wywoływane po zapisie obserwacji. Cel raz osiągnięty nie jest tu cofany. Zwraca liczbę
      * celów oznaczonych jako osiągnięte w tym wywołaniu.
