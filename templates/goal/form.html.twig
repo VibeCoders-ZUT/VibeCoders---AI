@@ -23,6 +23,11 @@
                 <h1>{{ (is_edit ? 'goal.edit.title' : 'goal.new.title')|trans }}</h1>
                 <p class="workout-lead">{{ 'goal.form.lead'|trans }}</p>
             </div>
+            {% if is_edit %}
+                <a class="workout-btn workout-btn--danger-outline" href="{{ path('app_goal_delete', {id: goal.id}) }}">
+                    {{ 'goal.action.delete'|trans }}
+                </a>
+            {% endif %}
         </header>
 
         {{ ui.notice(error) }}

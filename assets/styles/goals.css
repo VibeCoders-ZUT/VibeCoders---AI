@@ -144,7 +144,11 @@
     font-size: .875rem;
 }
 
-.goal-card-head .workout-icon-btn { margin-left: auto; }
+.goal-card-tools {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+}
 
 .goal-form-layout {
     display: grid;

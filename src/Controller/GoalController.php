@@ -131,6 +131,53 @@ class GoalController extends AbstractController
     }
 
     /**
+     * GET pokazuje okno potwierdzenia nad listą celów, POST usuwa cel. Kategoria i jej obserwacje zostają (CEL-3).
+     */
+    #[Route(
+        '/dashboard/goals/{id}/delete',
+        name: 'app_goal_delete',
+        requirements: ['id' => '\d+'],
+        methods: ['GET', 'POST']
+    )]
+    public function delete(
+        int $id,
+        #[CurrentUser] User $user,
+        Request $request,
+        GoalRepository $goalRepository,
+        GoalService $goalService
+    ): Response {
+        $goal = $goalRepository->find($id);
+        if (!$goal instanceof Goal) {
+            throw $this->createNotFoundException();
+        }
+
+        $this->denyAccessUnlessGranted(OwnerVoter::DELETE, $goal);
+
+        $csrfId = 'goal_delete_' . $goal->getId();
+        $error = null;
+
+        if ($request->isMethod('POST')) {
+            if (!$this->isCsrfTokenValid($csrfId, $request->request->getString('_csrf_token'))) {
+                $error = 'form.expired';
+            } else {
+                $goalService->deleteGoal($goal, $user);
+                $this->addFlash('goal_success', 'goal.deleted');
+
+                return $this->redirectToRoute('app_goals', status: Response::HTTP_SEE_OTHER);
+            }
+        }
+
+        return $this->render('goal/delete.html.twig', [
+            'goals' => $goalService->listForUser($user),
+            'goal' => $goal,
+            'csrf_id' => $csrfId,
+            'delete_error' => $error,
+            'action_url' => $this->generateUrl('app_goal_delete', ['id' => $goal->getId()]),
+            'cancel_url' => $this->generateUrl('app_goals'),
+        ], $error !== null ? new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY) : null);
+    }
+
+    /**
      * @return array{category: string, target: string, deadline: string}
      */
     private function submittedValues(Request $request): array

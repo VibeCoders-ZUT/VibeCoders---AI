@@ -584,4 +584,11 @@ return [
     'goal.error.deadline_invalid' => 'Podaj poprawną datę, np. 31.03.2027.',
     'goal.error.deadline_past' => 'Termin nie może być w przeszłości. Wybierz dzisiejszą lub późniejszą datę.',
     'goal.error.access_denied' => 'Nie masz dostępu do tego celu.',
+    'goal.deleted' => 'Cel został usunięty.',
+    'goal.action.delete' => 'Usuń cel',
+    'goal.action.delete_aria' => 'Usuń cel w kategorii „%category%”',
+    'goal.delete.title' => 'Usunąć cel?',
+    'goal.delete.description' => 'Cel w kategorii „%category%” z wartością docelową %target% zostanie trwale usunięty. Kategoria i jej obserwacje zostaną zachowane.',
+    'goal.delete.irreversible' => 'Tej operacji nie można cofnąć.',
+    'goal.delete.submit' => 'Usuń cel',
 ];
