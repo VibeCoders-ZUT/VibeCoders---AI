@@ -6,6 +6,7 @@ use App\Entity\Category;
 use App\Entity\Observation;
 use App\Entity\User;
 use App\Service\FormValidationException;
+use App\Service\GoalService;
 use App\Service\ObservationService;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
@@ -28,7 +29,7 @@ class ObservationServiceTest extends TestCase
         $em->expects(self::once())->method('persist');
         $em->expects(self::exactly(2))->method('flush');
 
-        $service = new ObservationService($em, $validator);
+        $service = new ObservationService($em, $validator, $this->createStub(GoalService::class));
 
         $obs = $service->createObservation($category, $user, '2026-11-26', '82,5');
         self::assertSame('2026-11-26', $obs->getDate()?->format('Y-m-d'));
@@ -47,7 +48,11 @@ class ObservationServiceTest extends TestCase
         $em = $this->createMock(EntityManagerInterface::class);
         $em->expects(self::never())->method('persist');
 
-        $service = new ObservationService($em, $this->createStub(ValidatorInterface::class));
+        $service = new ObservationService(
+            $em,
+            $this->createStub(ValidatorInterface::class),
+            $this->createStub(GoalService::class)
+        );
 
         try {
             $service->createObservation($category, $user, '', '');
@@ -69,7 +74,8 @@ class ObservationServiceTest extends TestCase
     {
         $service = new ObservationService(
             $this->createStub(EntityManagerInterface::class),
-            $this->createStub(ValidatorInterface::class)
+            $this->createStub(ValidatorInterface::class),
+            $this->createStub(GoalService::class)
         );
 
         $o3 = (new Observation())->setDate(new DateTimeImmutable('2026-11-26'))->setValue(85.0);
@@ -95,7 +101,8 @@ class ObservationServiceTest extends TestCase
 
         $service = new ObservationService(
             $this->createStub(EntityManagerInterface::class),
-            $this->createStub(ValidatorInterface::class)
+            $this->createStub(ValidatorInterface::class),
+            $this->createStub(GoalService::class)
         );
 
         try {

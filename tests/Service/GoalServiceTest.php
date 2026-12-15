@@ -35,7 +35,12 @@ class GoalServiceTest extends KernelTestCase
             }
         }
 
-        $this->service = new GoalService($this->entityManager, $this->entityManager->getRepository(Category::class));
+        $this->service = new GoalService(
+            $this->entityManager,
+            $this->entityManager->getRepository(Category::class),
+            $this->entityManager->getRepository(Goal::class),
+            $this->entityManager->getRepository(Observation::class)
+        );
     }
 
     public function testCreatesGoalForOwnCategoryWithTargetAndDeadline(): void
