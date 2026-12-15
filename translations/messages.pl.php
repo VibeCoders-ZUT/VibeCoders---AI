@@ -591,4 +591,6 @@ return [
     'goal.delete.description' => 'Cel w kategorii „%category%” z wartością docelową %target% zostanie trwale usunięty. Kategoria i jej obserwacje zostaną zachowane.',
     'goal.delete.irreversible' => 'Tej operacji nie można cofnąć.',
     'goal.delete.submit' => 'Usuń cel',
+    'goal.tab.title' => 'Cele treningowe',
+    'goal.action.set_goal' => 'Ustaw cel',
 ];

@@ -6,6 +6,7 @@
 
 {% block stylesheets %}
     <link rel="stylesheet" href="{{ asset('styles/workouts.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/measurements.css') }}">
     <link rel="stylesheet" href="{{ asset('styles/goals.css') }}">
 {% endblock %}
 
@@ -26,6 +27,8 @@
                 {{ 'goal.action.new'|trans }}
             </a>
         </header>
+
+        {% include 'measurement/_subnav.html.twig' with {active_tab: 'goals'} %}
 
         {% for message in app.flashes('goal_success') %}
             {{ ui.notice(message, 'success') }}
