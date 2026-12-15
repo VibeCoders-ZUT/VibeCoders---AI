@@ -2,20 +2,61 @@
 
 {% block title %}{{ 'dashboard.page_title'|trans }}{% endblock %}
 {% block main_attributes %} class="site-shell site-dashboard"{% endblock %}
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/statistics.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/dashboard.css') }}">
+{% endblock %}
 
 {% block body %}
-    <h1>{{ 'app.name'|trans }}</h1>
+    <header class="dashboard-heading">
+        <h1>{{ 'dashboard.menu'|trans }}</h1>
+        <p>{{ 'dashboard.signed_in_as'|trans({'%email%': app.user.userIdentifier}) }}</p>
+        {% if is_granted('ROLE_ADMIN') %}
+            <p>{{ 'dashboard.admin'|trans }}</p>
+        {% endif %}
+    </header>
 
-    <p>{{ 'dashboard.signed_in_as'|trans({'%email%': app.user.userIdentifier}) }}</p>
+    <section aria-labelledby="dashboard-summary">
+        <h2 id="dashboard-summary">{{ 'dashboard.summary'|trans }}</h2>
+        <dl class="statistics-metrics dashboard-metrics">
+            <div class="statistics-metric">
+                <dt>{{ 'dashboard.last_workout'|trans }}</dt>
+                <dd id="dashboard-last-workout">
+                    {% if latest_workout %}
+                        <time datetime="{{ latest_workout.date|date('Y-m-d') }}">{{ latest_workout.date|date }}</time>
+                    {% else %}
+                        {{ 'dashboard.no_workout'|trans }}
+                    {% endif %}
+                </dd>
+            </div>
+            <div class="statistics-metric">
+                <dt>{{ 'dashboard.monthly_workouts'|trans }}</dt>
+                <dd id="dashboard-monthly-workouts">{{ monthly_workout_count }}</dd>
+            </div>
+            <div class="statistics-metric">
+                <dt>{{ 'dashboard.last_weight'|trans }}</dt>
+                <dd id="dashboard-last-weight">
+                    {% if latest_weight %}
+                        {{ latest_weight.weight|pl_number }} {{ unit_weight }}
+                    {% else %}
+                        {{ 'dashboard.no_weight'|trans }}
+                    {% endif %}
+                </dd>
+            </div>
+        </dl>
+    </section>
 
-    {% if is_granted('ROLE_ADMIN') %}
-        <p>{{ 'dashboard.admin'|trans }}</p>
-    {% endif %}
+    <section aria-labelledby="dashboard-shortcuts">
+        <h2 id="dashboard-shortcuts">{{ 'dashboard.shortcuts'|trans }}</h2>
+        <div class="site-dashboard-actions">
+            <a class="site-action dashboard-primary-action" href="{{ path('app_workout_new') }}">{{ 'workout.new.title'|trans }}</a>
+            <a class="site-action" href="{{ path('app_measurements', {_fragment: 'measurement-form'}) }}">{{ 'measurement.new.heading'|trans }}</a>
+            <a class="site-action" href="{{ path('app_statistics') }}">{{ 'dashboard.open_statistics'|trans }}</a>
+        </div>
+    </section>
 
     <div class="site-dashboard-actions">
         <a class="site-action" href="{{ path('app_workout_history') }}">{{ 'workout.history.title'|trans }}</a>
-        <a class="site-action" href="{{ path('app_workout_new') }}">{{ 'workout.new.title'|trans }}</a>
-        <a class="site-action" href="{{ path('app_measurements') }}">{{ 'measurement.title'|trans }}</a>
         <a class="site-action" href="{{ path('app_categories') }}">{{ 'category.title'|trans }}</a>
         <a class="site-action" href="{{ path('app_profile_edit') }}">{{ 'dashboard.edit_profile'|trans }}</a>
         <a class="site-action" href="{{ path('app_exercises') }}">{{ 'exercise.catalog'|trans }}</a>

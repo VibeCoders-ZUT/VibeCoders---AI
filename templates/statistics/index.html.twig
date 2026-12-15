@@ -18,7 +18,7 @@
 {% block main_attributes %} class="site-shell workout-main"{% endblock %}
 
 {% block body %}
-    <div class="workout-container">
+    <div class="workout-container statistics-container">
 
         <header class="workout-page-header">
             <div class="workout-page-header-copy">
@@ -31,67 +31,8 @@
             </div>
         </header>
 
-        <section class="workout-info-card">
-            <h2>Okres analizy</h2>
-
-            {% if error %}
-                <p class="observation-filter-error" role="alert">
-                    {{ error }}
-                </p>
-            {% endif %}
-
-            <form method="get"
-                  action="{{ path('app_statistics') }}"
-                  class="observation-filter-form">
-
-                <div class="measure-field">
-                    <label for="statistics-from">Od</label>
-                    <input type="date"
-                           id="statistics-from"
-                           name="from"
-                           value="{{ filter_from }}">
-                </div>
-
-                <div class="measure-field">
-                    <label for="statistics-to">Do</label>
-                    <input type="date"
-                           id="statistics-to"
-                           name="to"
-                           value="{{ filter_to }}">
-                </div>
-
-                <div class="measure-field">
-                    <label for="statistics-exercise">Ćwiczenie</label>
-
-                    <select id="statistics-exercise" name="exercise">
-                        {% if exercises is empty %}
-                            <option value="0">Brak ćwiczeń</option>
-                        {% endif %}
-
-                        {% for exercise in exercises %}
-                            <option value="{{ exercise.id }}"
-                                {% if selected_exercise and selected_exercise.id == exercise.id %}
-                                    selected
-                                {% endif %}>
-                                {{ exercise.name }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <div class="observation-filter-actions">
-                    <button class="workout-btn workout-btn--primary"
-                            type="submit">
-                        Zastosuj
-                    </button>
-
-                    <a class="workout-btn"
-                       href="{{ path('app_statistics') }}">
-                        Wyczyść
-                    </a>
-                </div>
-            </form>
-        </section>
+        {% include 'statistics/_view_links.html.twig' %}
+        {% include 'statistics/_filters.html.twig' %}
 
         {% if not error %}
 
@@ -154,14 +95,11 @@
 
             {% else %}
                 <section class="workout-info-card">
-                    <p role="status">Brak ćwiczeń do analizy.</p>
+                    <p role="status">{{ (selected_exercise ? 'statistics.no_workouts' : 'statistics.no_exercise_analysis')|trans }}</p>
                 </section>
             {% endif %}
-<div class="statistics-secondary-grid">
-
-    {% include 'statistics/_weekly_workouts.html.twig' %}
-
-</div>
+            {% include 'statistics/_weekly_workouts.html.twig' %}
+            {% include 'statistics/_measurements.html.twig' %}
         {% endif %}
 
     </div>

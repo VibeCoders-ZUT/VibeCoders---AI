@@ -2,25 +2,37 @@
 
 namespace App\Controller;
 
-use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
-use Symfony\UX\Chartjs\Model\Chart;
 use App\Entity\User;
+use App\Repository\WorkoutRepository;
 use App\Service\DateRangeService;
 use App\Service\ExerciseService;
+use App\Service\FormValidationException;
 use App\Service\StatisticsDataService;
+use App\Service\TimeSeriesChartBuilder;
+use App\Service\WorkoutHistoryService;
 use App\Service\WorkoutStatisticsService;
+use DateTimeImmutable;
+use DateTimeZone;
 use InvalidArgumentException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
+use Symfony\UX\Chartjs\Model\Chart;
 
 class StatisticsController extends AbstractController
 {
     #[Route(
         '/dashboard/statistics',
         name: 'app_statistics',
+        methods: ['GET']
+    )]
+    #[Route(
+        '/dashboard/statistics/report',
+        name: 'app_statistics_report',
+        defaults: ['report' => true],
         methods: ['GET']
     )]
     public function index(
@@ -30,7 +42,10 @@ class StatisticsController extends AbstractController
         DateRangeService $dateRangeService,
         WorkoutStatisticsService $statisticsService,
         StatisticsDataService $dataService,
-        ChartBuilderInterface $chartBuilder
+        ChartBuilderInterface $chartBuilder,
+        TimeSeriesChartBuilder $timeSeriesChartBuilder,
+        WorkoutRepository $workouts,
+        bool $report = false
     ): Response {
         $exercises = $exerciseService->getAvailableExercises($user);
 
@@ -39,8 +54,12 @@ class StatisticsController extends AbstractController
             ($exercises[0] ?? null)?->getId() ?? 0
         );
 
-        $from = $request->query->getString('from');
-        $to = $request->query->getString('to');
+        $today = new DateTimeImmutable('today', new DateTimeZone('Europe/Warsaw'));
+        $from = $request->query->getString(
+            'from',
+            $report ? $today->modify('first day of this month')->format('Y-m-d') : ''
+        );
+        $to = $request->query->getString('to', $report ? $today->format('Y-m-d') : '');
 
         $selectedExercise = null;
         $statistics = null;
@@ -51,66 +70,14 @@ class StatisticsController extends AbstractController
         $selectedIds = [];
         $comparisonError = null;
         $error = null;
+        $fieldErrors = [];
+        $measurementSeries = [];
+        $history = [];
+        $pagination = null;
 
         try {
             $range = $dateRangeService->parse($from, $to);
 
-            $workoutCount = $dataService->countWorkouts(
-                $user,
-                $range['from'],
-                $range['to']
-            );
-            $weeklyPoints = $dataService->getWeeklyWorkoutCounts(
-                $user,
-                $range['from'],
-                $range['to']
-            );
-
-            $weeklyChart = $chartBuilder->createChart(
-                Chart::TYPE_BAR
-            );
-
-            $weeklyChart->setData([
-            'labels' => array_map(
-                static fn (array $point): string =>
-                (new \DateTimeImmutable($point['date']))
-                ->format('d.m'),
-                $weeklyPoints
-            ),
-            'datasets' => [
-            [
-            'label' => 'Liczba treningów',
-            'data' => array_column($weeklyPoints, 'value'),
-            'backgroundColor' => '#111113',
-            'borderRadius' => 6,
-            'maxBarThickness' => 48,
-            ],
-            ],
-            ]);
-
-            $weeklyChart->setOptions([
-            'responsive' => true,
-            'maintainAspectRatio' => false,
-            'animation' => false,
-            'plugins' => [
-            'legend' => [
-            'display' => false,
-            ],
-            ],
-            'scales' => [
-            'y' => [
-            'beginAtZero' => true,
-            'ticks' => [
-                'precision' => 0,
-            ],
-            ],
-            'x' => [
-            'grid' => [
-                'display' => false,
-            ],
-            ],
-            ],
-            ]);
             foreach ($exercises as $exercise) {
                 if ($exercise->getId() === $exerciseId) {
                     $selectedExercise = $exercise;
@@ -124,14 +91,44 @@ class StatisticsController extends AbstractController
                 );
             }
 
-            if ($selectedExercise !== null) {
-                $statistics = $statisticsService->getStatistics(
-                    $user,
-                    $exerciseId,
-                    $range['from'],
-                    $range['to']
-                );
+            $workoutThrough = $range['to'] === null || $range['to'] > $today ? $today : $range['to'];
+            $workoutCount = $dataService->countWorkouts($user, $range['from'], $workoutThrough);
 
+            foreach ($dataService->getMeasurementSeries($user, $range['from'], $range['to']) as $key => $points) {
+                $measurementSeries[$key] = [
+                    ...StatisticsDataService::MEASUREMENTS[$key],
+                    'points' => $points,
+                    'chart' => $points === [] ? null : $timeSeriesChartBuilder->build($points),
+                ];
+            }
+
+            if ($report) {
+                $limit = WorkoutHistoryService::PER_PAGE;
+                $pages = max(1, (int) ceil($workoutCount / $limit));
+                $requestedPage = filter_var($request->query->all()['page'] ?? null, FILTER_VALIDATE_INT);
+                $page = min($pages, max(1, $requestedPage ?: 1));
+                $offset = ($page - 1) * $limit;
+                $history = $workouts->findReportHistory($user, $range['from'], $workoutThrough, $offset, $limit);
+                $pagination = [
+                    'page' => $page,
+                    'pages' => $pages,
+                    'total' => $workoutCount,
+                    'per_page' => $limit,
+                    'first' => $history === [] ? 0 : $offset + 1,
+                    'last' => $offset + count($history),
+                ];
+            } else {
+                $weeklyPoints = $dataService->getWeeklyWorkoutCounts($user, $range['from'], $workoutThrough);
+                if (array_sum(array_column($weeklyPoints, 'value')) > 0) {
+                    $weeklyChart = $this->buildWeeklyChart($chartBuilder, $weeklyPoints);
+                }
+            }
+
+            if ($selectedExercise !== null && ($range['from'] === null || $range['from'] <= $workoutThrough)) {
+                $statistics = $statisticsService->getStatistics($user, $exerciseId, $range['from'], $workoutThrough);
+            }
+
+            if (!$report && $statistics !== null) {
                 // Pobranie identyfikatorów treningów do porównania.
                 $query = $request->query->all();
 
@@ -184,11 +181,14 @@ class StatisticsController extends AbstractController
                     $comparison = [];
                 }
             }
+        } catch (FormValidationException $exception) {
+            $fieldErrors = $exception->errors;
+            $error = $exception->getMessage();
         } catch (InvalidArgumentException $exception) {
             $error = $exception->getMessage();
         }
 
-        return $this->render('statistics/index.html.twig', [
+        return $this->render($report ? 'statistics/report.html.twig' : 'statistics/index.html.twig', [
             'exercises' => $exercises,
             'selected_exercise' => $selectedExercise,
             'statistics' => $statistics,
@@ -199,8 +199,44 @@ class StatisticsController extends AbstractController
             'filter_from' => $from,
             'filter_to' => $to,
             'error' => $error,
-        'weekly_points' => $weeklyPoints,
-        'weekly_chart' => $weeklyChart,
+            'field_errors' => $fieldErrors,
+            'weekly_points' => $weeklyPoints,
+            'weekly_chart' => $weeklyChart,
+            'measurement_series' => $measurementSeries,
+            'history' => $history,
+            'pagination' => $pagination,
+            'report_results' => $report ? array_column($statistics['workouts'] ?? [], 'maximum_weight', 'workout_id') : [],
+            'is_report' => $report,
         ]);
+    }
+
+    private function buildWeeklyChart(ChartBuilderInterface $chartBuilder, array $points): Chart
+    {
+        $chart = $chartBuilder->createChart(Chart::TYPE_BAR);
+        $chart->setData([
+            'labels' => array_map(
+                static fn (array $point): string => (new DateTimeImmutable($point['date']))->format('d.m'),
+                $points
+            ),
+            'datasets' => [[
+                'label' => 'Liczba treningów',
+                'data' => array_column($points, 'value'),
+                'backgroundColor' => '#111113',
+                'borderRadius' => 6,
+                'maxBarThickness' => 48,
+            ]],
+        ]);
+        $chart->setOptions([
+            'responsive' => true,
+            'maintainAspectRatio' => false,
+            'animation' => false,
+            'plugins' => ['legend' => ['display' => false]],
+            'scales' => [
+                'y' => ['beginAtZero' => true, 'ticks' => ['precision' => 0]],
+                'x' => ['grid' => ['display' => false]],
+            ],
+        ]);
+
+        return $chart;
     }
 }

@@ -79,6 +79,38 @@ class StatisticsDataService
     }
 
     /**
+     * @return array<string, list<array{date: string, value: float}>>
+     */
+    public function getMeasurementSeries(User $user, ?DateTimeImmutable $from, ?DateTimeImmutable $to): array
+    {
+        $series = array_fill_keys(array_keys(self::MEASUREMENTS), []);
+        $measurements = array_reverse($this->measurementRepository->findByUser($user, $from, $to));
+
+        foreach ($measurements as $measurement) {
+            $date = $measurement->getDate()?->format('Y-m-d');
+            if ($date === null) {
+                continue;
+            }
+
+            $values = [
+                'weight' => $measurement->getWeight(),
+                'arm' => $measurement->getArm(),
+                'chest' => $measurement->getChest(),
+                'waist' => $measurement->getWaist(),
+                'thigh' => $measurement->getThigh(),
+            ];
+
+            foreach ($values as $key => $value) {
+                if ($value !== null) {
+                    $series[$key][] = ['date' => $date, 'value' => $value];
+                }
+            }
+        }
+
+        return $series;
+    }
+
+    /**
      * Pobiera maksymalne obciążenie ćwiczeń
      * w poszczególnych dniach.
      */
