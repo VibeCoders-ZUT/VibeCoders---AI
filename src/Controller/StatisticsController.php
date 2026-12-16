@@ -5,6 +5,7 @@ namespace App\Controller;
 use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
 use Symfony\UX\Chartjs\Model\Chart;
 use App\Entity\User;
+use App\Service\BodyStatisticsService;
 use App\Service\DateRangeService;
 use App\Service\ExerciseService;
 use App\Service\StatisticsDataService;
@@ -30,7 +31,8 @@ class StatisticsController extends AbstractController
         DateRangeService $dateRangeService,
         WorkoutStatisticsService $statisticsService,
         StatisticsDataService $dataService,
-        ChartBuilderInterface $chartBuilder
+        ChartBuilderInterface $chartBuilder,
+        BodyStatisticsService $bodyStatisticsService
     ): Response {
         $exercises = $exerciseService->getAvailableExercises($user);
 
@@ -46,6 +48,7 @@ class StatisticsController extends AbstractController
         $statistics = null;
         $workoutCount = null;
         $weeklyPoints = [];
+        $bodyStatistics = [];
         $weeklyChart = null;
         $comparison = [];
         $selectedIds = [];
@@ -54,6 +57,12 @@ class StatisticsController extends AbstractController
 
         try {
             $range = $dateRangeService->parse($from, $to);
+
+            $bodyStatistics = $bodyStatisticsService->getStatistics(
+                $user,
+                $range['from'],
+                $range['to']
+            );
 
             $workoutCount = $dataService->countWorkouts(
                 $user,
@@ -200,6 +209,7 @@ class StatisticsController extends AbstractController
             'filter_to' => $to,
             'error' => $error,
         'weekly_points' => $weeklyPoints,
+            'body_statistics' => $bodyStatistics,
         'weekly_chart' => $weeklyChart,
         ]);
     }

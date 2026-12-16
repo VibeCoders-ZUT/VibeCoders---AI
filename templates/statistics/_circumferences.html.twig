@@ -1,0 +1,29 @@
+<section class="workout-info-card"
+         aria-labelledby="body-circumferences-heading">
+
+    <div class="measure-card-head">
+
+        <h2 id="body-circumferences-heading">
+            Obwody ciała
+        </h2>
+
+        <p class="measure-card-subtitle">
+            Zmiany zapisanych obwodów ciała w analizowanym okresie.
+        </p>
+
+    </div>
+
+    <div class="body-circumferences-grid">
+
+        {% for key in ['arm', 'chest', 'waist', 'thigh'] %}
+
+            {% include 'statistics/_body_chart.html.twig' with {
+                chart_id: 'body-' ~ key ~ '-chart',
+                measurement: body_statistics[key]
+            } only %}
+
+        {% endfor %}
+
+    </div>
+
+</section>

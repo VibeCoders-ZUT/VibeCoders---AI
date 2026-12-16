@@ -159,9 +159,20 @@
             {% endif %}
 <div class="statistics-secondary-grid">
 
-    {% include 'statistics/_weekly_workouts.html.twig' %}
+    
+{% include 'statistics/_weekly_workouts.html.twig' %}
+
+                {% include 'statistics/_body_chart.html.twig' with {
+                    chart_id: 'body-weight-chart',
+                    measurement: body_statistics.weight
+                } only %}
+
+
 
 </div>
+
+            {% include 'statistics/_circumferences.html.twig' %}
+
         {% endif %}
 
     </div>
