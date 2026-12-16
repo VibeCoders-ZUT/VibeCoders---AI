@@ -6,6 +6,7 @@
     <link rel="stylesheet" href="{{ asset('styles/workouts.css') }}">
     <link rel="stylesheet" href="{{ asset('styles/measurements.css') }}">
     <link rel="stylesheet" href="{{ asset('styles/categories.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/goals.css') }}">
     <link rel="stylesheet" href="{{ asset('styles/time-series-chart.css') }}">
     <link rel="stylesheet" href="{{ asset('styles/observation-filters.css') }}">
 {% endblock %}
@@ -16,15 +17,36 @@
 
 {% block main_attributes %} class="site-shell workout-main"{% endblock %}
 
+{% set source_tabs = [
+    {key: 'measurement', label: 'Pomiary ciała'},
+    {key: 'exercise', label: 'Ćwiczenia'},
+    {key: 'muscle_group', label: 'Partie mięśniowe'},
+    {key: 'category', label: 'Kategorie'},
+    {key: 'goal', label: 'Cele treningowe'}
+] %}
+
+{% set current_selection_query = {source: source} %}
+{% if source == 'measurement' %}
+    {% set current_selection_query = current_selection_query|merge({measurement: selected_measurement}) %}
+{% elseif source == 'exercise' and selected_exercise > 0 %}
+    {% set current_selection_query = current_selection_query|merge({exercise: selected_exercise}) %}
+{% elseif source == 'muscle_group' and selected_muscle_group %}
+    {% set current_selection_query = current_selection_query|merge({muscle_group: selected_muscle_group}) %}
+{% elseif source == 'category' and selected_category > 0 %}
+    {% set current_selection_query = current_selection_query|merge({category: selected_category}) %}
+{% elseif source == 'goal' and selected_goal > 0 %}
+    {% set current_selection_query = current_selection_query|merge({goal: selected_goal}) %}
+{% endif %}
+
 {% block body %}
-    <div class="workout-container">
+    <div class="workout-container overview-container">
 
         <header class="workout-page-header">
             <div class="workout-page-header-copy">
                 <p class="workout-eyebrow">Analiza danych</p>
                 <h1>Wizualizacja danych</h1>
                 <p class="workout-lead">
-                    Analizuj swoje wyniki, pomiary i obserwacje.
+                    Wybierz źródło danych i zakres czasu, aby prześledzić trendy pomiarów, ćwiczeń oraz celów.
                 </p>
             </div>
         </header>
@@ -33,8 +55,16 @@
             active_tab: 'overview'
         } %}
 
-        <section class="workout-info-card">
-            <h2>Filtry danych</h2>
+        <section class="workout-info-card overview-controls-card" aria-label="Filtry wizualizacji danych">
+            <div class="overview-source-bar" role="navigation" aria-label="Źródło danych">
+                {% for tab in source_tabs %}
+                    <a class="overview-source-pill{% if source == tab.key %} is-active{% endif %}"
+                       href="{{ path('app_observation_overview', {source: tab.key}|merge(date_query)) }}"
+                       {% if source == tab.key %}aria-current="page"{% endif %}>
+                        {{ tab.label }}
+                    </a>
+                {% endfor %}
+            </div>
 
             {% if error %}
                 <p class="observation-filter-error" role="alert">
@@ -42,177 +72,315 @@
                 </p>
             {% endif %}
 
-            <form method="get"
-                  action="{{ path('app_observation_overview') }}"
-                  class="observation-filter-form">
+            {% if empty_state is null %}
+                <form method="get"
+                      action="{{ path('app_observation_overview') }}"
+                      class="overview-filter-form"
+                      data-controller="observation-overview"
+                      data-turbo="false">
+                    <input type="hidden" name="source" value="{{ source }}">
 
-                <div class="measure-field">
-                    <label for="source">Źródło danych</label>
+                    <div class="overview-filter-row">
+                        <div class="measure-field overview-primary-field">
+                            {% if source == 'measurement' %}
+                                <label class="measure-field-label" for="measurement">Rodzaj pomiaru</label>
+                                <select id="measurement"
+                                        name="measurement"
+                                        data-action="change->observation-overview#submit">
+                                    {% for key, item_measurement in measurements %}
+                                        <option value="{{ key }}"
+                                            {{ selected_measurement == key ? 'selected' }}>
+                                            {{ item_measurement.label }} ({{ item_measurement.unit }})
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            {% elseif source == 'exercise' %}
+                                <label class="measure-field-label" for="exercise">Ćwiczenie</label>
+                                <select id="exercise"
+                                        name="exercise"
+                                        data-action="change->observation-overview#submit">
+                                    <option value="0">Wszystkie ćwiczenia z historią</option>
+                                    {% for exercise in exercises %}
+                                        <option value="{{ exercise.id }}"
+                                            {{ selected_exercise == exercise.id ? 'selected' }}>
+                                            {{ exercise.name }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            {% elseif source == 'muscle_group' %}
+                                <label class="measure-field-label" for="muscle-group">Partia mięśniowa</label>
+                                <select id="muscle-group"
+                                        name="muscle_group"
+                                        data-action="change->observation-overview#submit">
+                                    {% for group in muscle_groups %}
+                                        <option value="{{ group }}"
+                                            {{ selected_muscle_group == group ? 'selected' }}>
+                                            {{ group }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            {% elseif source == 'category' %}
+                                <label class="measure-field-label" for="category">Kategoria</label>
+                                <select id="category"
+                                        name="category"
+                                        data-action="change->observation-overview#submit">
+                                    {% for category in categories %}
+                                        <option value="{{ category.id }}"
+                                            {{ selected_category == category.id ? 'selected' }}>
+                                            {{ category.name }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            {% elseif source == 'goal' %}
+                                <label class="measure-field-label" for="goal">Cel treningowy</label>
+                                <select id="goal"
+                                        name="goal"
+                                        data-action="change->observation-overview#submit">
+                                    {% for goal in goals %}
+                                        <option value="{{ goal.id }}"
+                                            {{ selected_goal == goal.id ? 'selected' }}>
+                                            {{ goal.category.name }} – cel {{ goal.targetValue|pl_number }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            {% endif %}
+                        </div>
 
-                    <select id="source" name="source">
-                        <option value="measurement"
-                            {{ source == 'measurement' ? 'selected' }}>
-                            Pomiary ciała
-                        </option>
+                        <div class="measure-field">
+                            <label class="measure-field-label" for="filter-from">Data od</label>
+                            <input type="date"
+                                   id="filter-from"
+                                   name="from"
+                                   value="{{ filter_from }}">
+                        </div>
 
-                        <option value="exercise"
-                            {{ source == 'exercise' ? 'selected' }}>
-                            Ćwiczenia
-                        </option>
+                        <div class="measure-field">
+                            <label class="measure-field-label" for="filter-to">Data do</label>
+                            <input type="date"
+                                   id="filter-to"
+                                   name="to"
+                                   value="{{ filter_to }}">
+                        </div>
 
-                        <option value="muscle_group"
-                            {{ source == 'muscle_group' ? 'selected' }}>
-                            Partie mięśniowe
-                        </option>
+                        <div class="overview-filter-submit">
+                            <button class="workout-btn workout-btn--primary" type="submit">
+                                Zastosuj
+                            </button>
+                        </div>
+                    </div>
 
-                        <option value="category"
-                            {{ source == 'category' ? 'selected' }}>
-                            Obserwacje kategorii
-                        </option>
-
-                        <option value="goal"
-                            {{ source == 'goal' ? 'selected' }}>
-                            Cele treningowe
-                        </option>
-                    </select>
-                </div>
-
-                <div class="measure-field">
-                    <label for="measurement">Rodzaj pomiaru</label>
-
-                    <select id="measurement" name="measurement">
-                        {% for key, measurement in measurements %}
-                            <option value="{{ key }}"
-                                {{ selected_measurement == key ? 'selected' }}>
-                                {{ measurement.label }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <div class="measure-field">
-                    <label for="exercise">Ćwiczenie</label>
-
-                    <select id="exercise" name="exercise">
-                        <option value="0">Wszystkie ćwiczenia</option>
-
-                        {% for exercise in exercises %}
-                            <option value="{{ exercise.id }}"
-                                {{ selected_exercise == exercise.id ? 'selected' }}>
-                                {{ exercise.name }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <div class="measure-field">
-                    <label for="muscle-group">Partia mięśniowa</label>
-
-                    <select id="muscle-group" name="muscle_group">
-                        <option value="">Wybierz partię</option>
-
-                        {% for group in muscle_groups %}
-                            <option value="{{ group }}"
-                                {{ selected_muscle_group == group ? 'selected' }}>
-                                {{ group }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <div class="measure-field">
-                    <label for="category">Kategoria</label>
-
-                    <select id="category" name="category">
-                        <option value="0">Wybierz kategorię</option>
-
-                        {% for category in categories %}
-                            <option value="{{ category.id }}"
-                                {{ selected_category == category.id ? 'selected' }}>
-                                {{ category.name }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <div class="measure-field">
-                    <label for="goal">Cel treningowy</label>
-
-                    <select id="goal" name="goal">
-                        <option value="0">Wybierz cel</option>
-
-                        {% for goal in goals %}
-                            <option value="{{ goal.id }}"
-                                {{ selected_goal == goal.id ? 'selected' }}>
-                                {{ goal.category.name }}
-                                – {{ goal.targetValue|pl_number }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <div class="measure-field">
-                    <label for="filter-from">Data od</label>
-                    <input type="date"
-                           id="filter-from"
-                           name="from"
-                           value="{{ filter_from }}">
-                </div>
-
-                <div class="measure-field">
-                    <label for="filter-to">Data do</label>
-                    <input type="date"
-                           id="filter-to"
-                           name="to"
-                           value="{{ filter_to }}">
-                </div>
-
-                <p class="measure-card-subtitle observation-filter-hint">
-                    Uwzględniany jest filtr odpowiadający wybranemu źródłu danych
-                    oraz zakres dat.
-                </p>
-
-                <div class="observation-filter-actions">
-                    <button class="workout-btn workout-btn--primary"
-                            type="submit">
-                        Zastosuj filtry
-                    </button>
-
-                    <a class="workout-btn"
-                       href="{{ path('app_observation_overview') }}">
-                        Wyczyść
-                    </a>
-                </div>
-
-            </form>
+                    <div class="overview-presets-row">
+                        <span class="overview-presets-label">Szybki zakres:</span>
+                        <div class="overview-presets-list">
+                            {% for key, preset in date_presets %}
+                                {% set preset_query = current_selection_query %}
+                                {% if preset.from %}
+                                    {% set preset_query = preset_query|merge({from: preset.from}) %}
+                                {% endif %}
+                                {% if preset.to %}
+                                    {% set preset_query = preset_query|merge({to: preset.to}) %}
+                                {% endif %}
+                                <a class="overview-preset-chip{% if active_preset == key %} is-active{% endif %}"
+                                   href="{{ path('app_observation_overview', preset_query) }}"
+                                   {% if active_preset == key %}aria-current="true"{% endif %}>
+                                    {{ preset.label }}
+                                </a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </form>
+            {% endif %}
         </section>
 
         {% if not error %}
-            {% if series is empty %}
+            {% if empty_state == 'category' %}
+                <section class="workout-info-card">
+                    <div class="workout-empty-state" role="status">
+                        <h2>Brak własnych kategorii</h2>
+                        <p>Utwórz pierwszą kategorię i dodaj obserwacje, aby zobaczyć je na wykresie.</p>
+                        <a class="workout-btn workout-btn--primary" href="{{ path('app_categories') }}">
+                            Przejdź do kategorii
+                        </a>
+                    </div>
+                </section>
+            {% elseif empty_state == 'goal' %}
+                <section class="workout-info-card">
+                    <div class="workout-empty-state" role="status">
+                        <h2>Brak celów treningowych</h2>
+                        <p>Dodaj cel powiązany z wybraną kategorią, aby śledzić drogę do wartości docelowej na wykresie.</p>
+                        <a class="workout-btn workout-btn--primary" href="{{ path('app_goal_new') }}">
+                            Utwórz cel treningowy
+                        </a>
+                    </div>
+                </section>
+            {% elseif empty_state == 'muscle_group' %}
+                <section class="workout-info-card">
+                    <div class="workout-empty-state" role="status">
+                        <h2>Brak partii mięśniowych</h2>
+                        <p>Dodaj ćwiczenia z przypisaną partią mięśniową, aby analizować wyniki według grup mięśni.</p>
+                    </div>
+                </section>
+            {% elseif series is empty %}
                 <section class="workout-info-card">
                     <div class="workout-empty-state" role="status">
                         <h2>Brak danych</h2>
-                        <p>Nie znaleziono wyników dla wybranych filtrów.</p>
+                        <p>Nie znaleziono wyników dla wybranych filtrów i zakresu dat.</p>
+                        {% if filter_from or filter_to %}
+                            <a class="workout-btn"
+                               href="{{ path('app_observation_overview', current_selection_query) }}">
+                                Pokaż cały okres
+                            </a>
+                        {% endif %}
                     </div>
                 </section>
             {% else %}
                 {% for item in series %}
-                    {% if item.target is defined %}
-                        <section class="workout-info-card">
-                            <strong>Wartość docelowa:</strong>
-                            {{ item.target|pl_number }}
-                        </section>
-                    {% endif %}
+                    <div class="overview-series-block">
+                        {% if item.goal_progress is defined and item.goal_progress is not null %}
+                            {% set progress = item.goal_progress %}
+                            {% set goal = progress.goal %}
+                            <section class="overview-goal-banner{% if progress.achieved %} overview-goal-banner--achieved{% endif %}"
+                                     aria-label="Podsumowanie celu treningowego">
+                                <div class="overview-goal-head">
+                                    <div class="overview-goal-copy">
+                                        <div class="overview-goal-title-row">
+                                            <h2>{{ item.label }}</h2>
+                                            {% if progress.achieved %}
+                                                <span class="goal-badge goal-badge--success">
+                                                    {{ 'goal.card.achieved'|trans }}
+                                                </span>
+                                            {% elseif progress.overdue %}
+                                                <span class="goal-badge goal-badge--warning">
+                                                    {{ 'goal.card.overdue'|trans }}
+                                                </span>
+                                            {% else %}
+                                                <span class="goal-badge">
+                                                    Termin: {{ goal.deadline|date('d.m.Y') }}
+                                                </span>
+                                            {% endif %}
+                                        </div>
+                                        <p class="overview-goal-meta">
+                                            <span>
+                                                <strong>Wartość docelowa:</strong> {{ progress.target|pl_number }}
+                                            </span>
+                                            {% if progress.hasData and progress.current is not null %}
+                                                <span aria-hidden="true">·</span>
+                                                <span>
+                                                    <strong>Ostatni wynik:</strong> {{ progress.current|pl_number }}
+                                                </span>
+                                            {% endif %}
+                                            {% if not progress.achieved and progress.remaining is not null and progress.remaining > 0 %}
+                                                <span aria-hidden="true">·</span>
+                                                <span>Do celu: {{ progress.remaining|pl_number }}</span>
+                                            {% endif %}
+                                        </p>
+                                    </div>
 
-                    {% include 'components/_time_series_chart.html.twig' with {
-                        chart_id: 'overview-chart-' ~ loop.index,
-                        title: item.label,
-                        chart: item.chart,
-                        points: item.points,
-                        date_label: 'Data',
-                        value_label: 'Wartość',
-                        unit: item.unit
-                    } only %}
+                                    <div class="overview-goal-actions">
+                                        <a class="workout-btn workout-btn--sm"
+                                           href="{{ path('app_category_observations', {id: goal.category.id}) }}">
+                                            Dodaj obserwację
+                                        </a>
+                                        <a class="workout-btn workout-btn--sm"
+                                           href="{{ path('app_goal_edit', {id: goal.id}) }}">
+                                            Edytuj cel
+                                        </a>
+                                    </div>
+                                </div>
+
+                                {% if progress.hasData and progress.percent is not null %}
+                                    <div class="overview-goal-progress-wrap">
+                                        <div class="goal-progress"
+                                             role="progressbar"
+                                             aria-valuenow="{{ progress.percent }}"
+                                             aria-valuemin="0"
+                                             aria-valuemax="100"
+                                             aria-label="Postęp realizacji celu">
+                                            <div class="goal-progress-bar" style="width: {{ progress.percent }}%"></div>
+                                        </div>
+                                        <span class="overview-goal-percent">{{ progress.percent }}%</span>
+                                    </div>
+                                {% endif %}
+                            </section>
+                        {% elseif item.target is defined %}
+                            <section class="overview-goal-banner">
+                                <strong>Wartość docelowa:</strong> {{ item.target|pl_number }}
+                            </section>
+                        {% endif %}
+
+                        {% if item.summary is not null %}
+                            {% set s = item.summary %}
+                            {% set unit_suffix = item.unit ? ' ' ~ item.unit : '' %}
+                            <div class="overview-metrics" aria-label="Podsumowanie serii {{ item.label }}">
+                                <div class="overview-metric">
+                                    <span class="overview-metric-label">Ostatni wynik</span>
+                                    <strong class="overview-metric-value">
+                                        {{ s.latest_value|pl_number }}{{ unit_suffix }}
+                                    </strong>
+                                    <small>{{ s.latest_date|date('d.m.Y') }}</small>
+                                </div>
+
+                                <div class="overview-metric">
+                                    <span class="overview-metric-label">Zmiana w okresie</span>
+                                    <strong class="overview-metric-value">
+                                        {% if s.delta is null %}
+                                            —
+                                        {% elseif s.delta == 0 %}
+                                            ±0{{ unit_suffix }}
+                                        {% elseif s.delta > 0 %}
+                                            +{{ s.delta|pl_number }}{{ unit_suffix }}
+                                        {% else %}
+                                            −{{ (s.delta|abs)|pl_number }}{{ unit_suffix }}
+                                        {% endif %}
+                                    </strong>
+                                    <small>
+                                        {% if s.delta is not null %}
+                                            od {{ s.first_date|date('d.m.Y') }}
+                                        {% else %}
+                                            wymagane min. 2 wpisy
+                                        {% endif %}
+                                    </small>
+                                </div>
+
+                                <div class="overview-metric">
+                                    <span class="overview-metric-label">Zakres (min – maks)</span>
+                                    <strong class="overview-metric-value">
+                                        {{ s.min|pl_number }} – {{ s.max|pl_number }}{{ unit_suffix }}
+                                    </strong>
+                                    <small>w wybranym okresie</small>
+                                </div>
+
+                                <div class="overview-metric">
+                                    <span class="overview-metric-label">Liczba wpisów</span>
+                                    <strong class="overview-metric-value">{{ s.count }}</strong>
+                                    <small>punktów na wykresie</small>
+                                </div>
+                            </div>
+                        {% endif %}
+
+                        {% if item.target is defined and item.points is not empty %}
+                            <div class="overview-chart-legend" aria-hidden="true">
+                                <span class="overview-legend-item">
+                                    <span class="overview-legend-swatch overview-legend-swatch--series"></span>
+                                    Wyniki
+                                </span>
+                                <span class="overview-legend-item">
+                                    <span class="overview-legend-swatch overview-legend-swatch--target"></span>
+                                    Wartość docelowa ({{ item.target|pl_number }})
+                                </span>
+                            </div>
+                        {% endif %}
+
+                        {% include 'components/_time_series_chart.html.twig' with {
+                            chart_id: 'overview-chart-' ~ loop.index,
+                            title: item.label,
+                            chart: item.chart,
+                            points: item.points,
+                            date_label: 'Data',
+                            value_label: 'Wartość',
+                            unit: item.unit
+                        } only %}
+                    </div>
                 {% endfor %}
             {% endif %}
         {% endif %}

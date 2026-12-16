@@ -6,9 +6,12 @@ use App\Entity\User;
 use App\Repository\CategoryRepository;
 use App\Service\DateRangeService;
 use App\Service\ExerciseService;
+use App\Service\GoalService;
 use App\Service\ObservationVisualizationService;
 use App\Service\StatisticsDataService;
 use App\Service\TimeSeriesChartBuilder;
+use DateTimeImmutable;
+use DateTimeZone;
 use InvalidArgumentException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -31,7 +34,8 @@ class ObservationOverviewController extends AbstractController
         CategoryRepository $categoryRepository,
         ExerciseService $exerciseService,
         ObservationVisualizationService $visualizationService,
-        TimeSeriesChartBuilder $chartBuilder
+        TimeSeriesChartBuilder $chartBuilder,
+        GoalService $goalService
     ): Response {
         // Pobranie dostępnych filtrów użytkownika.
         $categories = $categoryRepository->findByUserOrdered($user);
@@ -59,8 +63,41 @@ class ObservationOverviewController extends AbstractController
         $from = $request->query->getString('from');
         $to = $request->query->getString('to');
 
+        $today = new DateTimeImmutable('today', new DateTimeZone('Europe/Warsaw'));
+        $datePresets = [
+            '30d' => [
+                'label' => '30 dni',
+                'from' => $today->modify('-29 days')->format('Y-m-d'),
+                'to' => $today->format('Y-m-d'),
+            ],
+            '90d' => [
+                'label' => '90 dni',
+                'from' => $today->modify('-89 days')->format('Y-m-d'),
+                'to' => $today->format('Y-m-d'),
+            ],
+            'year' => [
+                'label' => 'Ten rok',
+                'from' => $today->format('Y-01-01'),
+                'to' => $today->format('Y-m-d'),
+            ],
+            'all' => [
+                'label' => 'Cały okres',
+                'from' => '',
+                'to' => '',
+            ],
+        ];
+
+        $activePreset = 'custom';
+        foreach ($datePresets as $key => $preset) {
+            if ($from === $preset['from'] && $to === $preset['to']) {
+                $activePreset = $key;
+                break;
+            }
+        }
+
         $series = [];
         $error = null;
+        $emptyState = null;
 
         try {
             $range = $dateRangeService->parse($from, $to);
@@ -109,6 +146,15 @@ class ObservationOverviewController extends AbstractController
                     break;
 
                 case 'muscle_group':
+                    if ($muscleGroup === '') {
+                        if ($muscleGroups === []) {
+                            $emptyState = 'muscle_group';
+                            break;
+                        }
+
+                        $muscleGroup = $muscleGroups[0];
+                    }
+
                     if (!in_array($muscleGroup, $muscleGroups, true)) {
                         throw new InvalidArgumentException(
                             'Wybierz prawidłową partię mięśniową.'
@@ -125,19 +171,29 @@ class ObservationOverviewController extends AbstractController
                     break;
 
                 case 'category':
-                    $selectedCategory = null;
-
-                    foreach ($categories as $category) {
-                        if ($category->getId() === $categoryId) {
-                            $selectedCategory = $category;
+                    if ($categoryId === 0) {
+                        if ($categories === []) {
+                            $emptyState = 'category';
                             break;
                         }
-                    }
 
-                    if ($selectedCategory === null) {
-                        throw new InvalidArgumentException(
-                            'Wybierz dostępną kategorię.'
-                        );
+                        $selectedCategory = $categories[0];
+                        $categoryId = (int) $selectedCategory->getId();
+                    } else {
+                        $selectedCategory = null;
+
+                        foreach ($categories as $category) {
+                            if ($category->getId() === $categoryId) {
+                                $selectedCategory = $category;
+                                break;
+                            }
+                        }
+
+                        if ($selectedCategory === null) {
+                            throw new InvalidArgumentException(
+                                'Wybierz dostępną kategorię.'
+                            );
+                        }
                     }
 
                     $data = $visualizationService->getVisualization(
@@ -155,25 +211,40 @@ class ObservationOverviewController extends AbstractController
                     break;
 
                 case 'goal':
-                    $selectedGoal = null;
-
-                    foreach ($goals as $goal) {
-                        if ($goal->getId() === $goalId) {
-                            $selectedGoal = $goal;
+                    if ($goalId === 0) {
+                        if ($goals === []) {
+                            $emptyState = 'goal';
                             break;
+                        }
+
+                        $selectedGoal = $goals[0];
+                        $goalId = (int) $selectedGoal->getId();
+                    } else {
+                        $selectedGoal = null;
+
+                        foreach ($goals as $goal) {
+                            if ($goal->getId() === $goalId) {
+                                $selectedGoal = $goal;
+                                break;
+                            }
+                        }
+
+                        if (
+                            $selectedGoal === null
+                            || $selectedGoal->getCategory() === null
+                        ) {
+                            throw new InvalidArgumentException(
+                                'Wybierz dostępny cel.'
+                            );
                         }
                     }
 
-                    if (
-                        $selectedGoal === null
-                        || $selectedGoal->getCategory() === null
-                    ) {
+                    $category = $selectedGoal->getCategory();
+                    if ($category === null) {
                         throw new InvalidArgumentException(
                             'Wybierz dostępny cel.'
                         );
                     }
-
-                    $category = $selectedGoal->getCategory();
 
                     $data = $visualizationService->getVisualization(
                         $user,
@@ -182,11 +253,14 @@ class ObservationOverviewController extends AbstractController
                         $end
                     );
 
+                    $progressList = $goalService->buildProgress([$selectedGoal]);
+
                     $series[] = [
                         'label' => $category->getName(),
                         'unit' => '',
                         'points' => $data['points'],
                         'target' => $selectedGoal->getTargetValue(),
+                        'goal_progress' => $progressList[0] ?? null,
                     ];
                     break;
 
@@ -200,12 +274,19 @@ class ObservationOverviewController extends AbstractController
             $series = [];
         }
 
-        // Przygotowanie wykresu dla każdej serii danych.
+        // Przygotowanie wykresu oraz metryk podsumowujących dla każdej serii danych.
         foreach ($series as &$item) {
-            $item['chart'] = $chartBuilder->build($item['points']);
+            $target = isset($item['target']) ? (float) $item['target'] : null;
+            $item['chart'] = $chartBuilder->build($item['points'], $target);
+            $item['summary'] = $this->summarizePoints($item['points']);
         }
 
         unset($item);
+
+        $dateQuery = array_filter([
+            'from' => $from,
+            'to' => $to,
+        ], static fn (string $value): bool => $value !== '');
 
         return $this->render('observation/overview.html.twig', [
             'categories' => $categories,
@@ -221,8 +302,48 @@ class ObservationOverviewController extends AbstractController
             'selected_muscle_group' => $muscleGroup,
             'filter_from' => $from,
             'filter_to' => $to,
+            'date_query' => $dateQuery,
+            'date_presets' => $datePresets,
+            'active_preset' => $activePreset,
+            'empty_state' => $emptyState,
             'series' => $series,
             'error' => $error,
         ]);
+    }
+
+    /**
+     * @param list<array{date: string, value: int|float}> $points
+     *
+     * @return array{
+     *     count: int,
+     *     first_date: string,
+     *     latest_date: string,
+     *     latest_value: float,
+     *     delta: float|null,
+     *     min: float,
+     *     max: float
+     * }|null
+     */
+    private function summarizePoints(array $points): ?array
+    {
+        if ($points === []) {
+            return null;
+        }
+
+        usort($points, static fn (array $left, array $right): int => $left['date'] <=> $right['date']);
+
+        $values = array_map(static fn (array $point): float => (float) $point['value'], $points);
+        $first = $points[0];
+        $latest = $points[count($points) - 1];
+
+        return [
+            'count' => count($points),
+            'first_date' => $first['date'],
+            'latest_date' => $latest['date'],
+            'latest_value' => (float) $latest['value'],
+            'delta' => count($points) >= 2 ? round((float) $latest['value'] - (float) $first['value'], 2) : null,
+            'min' => min($values),
+            'max' => max($values),
+        ];
     }
 }

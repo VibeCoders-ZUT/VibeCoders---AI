@@ -18,7 +18,8 @@ export default class extends Controller {
         options.locale = locale;
         options.scales.x.ticks.callback = formatDate;
         options.plugins.tooltip = {
-            callbacks: { title: items => formatDate(items[0].parsed.x) }
+            filter: item => !item.dataset.isReferenceLine,
+            callbacks: { title: items => (items[0] ? formatDate(items[0].parsed.x) : '') }
         };
     }
 
@@ -78,10 +79,19 @@ export default class extends Controller {
             .replace('%from%', this.dateFormat.format(first * millisecondsPerDay))
             .replace('%to%', this.dateFormat.format(last * millisecondsPerDay));
 
+        const minX = first === last ? first - 1 : first;
+        const maxX = first === last ? last + 1 : last;
+
         this.chart.data.datasets[0].data = this.points.filter(point => point.x >= first && point.x <= last);
+        for (const dataset of this.chart.data.datasets.slice(1)) {
+            if (dataset.isReferenceLine && dataset.data.length > 0) {
+                const targetY = dataset.data[0].y;
+                dataset.data = [{ x: minX, y: targetY }, { x: maxX, y: targetY }];
+            }
+        }
         this.chart.options.scales.x.ticks.stepSize = first === last ? 1 : undefined;
-        this.chart.options.scales.x.min = first === last ? first - 1 : first;
-        this.chart.options.scales.x.max = first === last ? last + 1 : last;
+        this.chart.options.scales.x.min = minX;
+        this.chart.options.scales.x.max = maxX;
         this.chart.update();
     }
 }
