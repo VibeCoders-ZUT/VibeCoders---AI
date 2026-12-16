@@ -6,6 +6,7 @@ use App\Entity\User;
 use App\Repository\MeasurementRepository;
 use App\Repository\WorkoutRepository;
 use App\Service\FormValidationException;
+use App\Service\GoalService;
 use App\Service\StatisticsDataService;
 use App\Service\UserDeletionService;
 use App\Service\UserProfileService;
@@ -25,12 +26,25 @@ class DashboardController extends AbstractController
         #[CurrentUser] User $user,
         WorkoutRepository $workouts,
         MeasurementRepository $measurements,
-        StatisticsDataService $statistics
+        StatisticsDataService $statistics,
+        GoalService $goalService
     ): Response {
         $today = new DateTimeImmutable('today', new DateTimeZone('Europe/Warsaw'));
         $latestWorkout = $workouts->findPageByUser($user, 0, 1, through: $today)[0] ?? null;
 
+        $recentEntities = $workouts->findPageByUser($user, 0, 5, through: $today);
+        $recentIds = array_map(static fn ($workout): int => (int) $workout->getId(), $recentEntities);
+        $summaries = $workouts->summarizeByIds($recentIds);
+        $emptySummary = ['exercise_count' => 0, 'set_count' => 0, 'volume' => 0.0];
+        $recentWorkouts = [];
+        foreach ($recentEntities as $workout) {
+            $recentWorkouts[] = ['workout' => $workout] + ($summaries[(int) $workout->getId()] ?? $emptySummary);
+        }
+
+        $goalsList = $goalService->listForUser($user);
+
         return $this->render('dashboard/index.html.twig', [
+            'today' => $today,
             'latest_workout' => $latestWorkout,
             'monthly_workout_count' => $statistics->countWorkouts(
                 $user,
@@ -38,6 +52,8 @@ class DashboardController extends AbstractController
                 $today
             ),
             'latest_weight' => $measurements->findLatestWeightMeasurement($user),
+            'recent_workouts' => $recentWorkouts,
+            'active_goals' => array_slice($goalsList['active'], 0, 4),
         ]);
     }
 
@@ -59,11 +75,16 @@ class DashboardController extends AbstractController
                 $error = 'form.expired';
             } else {
                 try {
+                    $newPassword = $request->request->getString('new_password');
+                    $newPasswordConfirmation = $request->request->has('new_password_confirmation')
+                        ? $request->request->getString('new_password_confirmation')
+                        : null;
                     $profileService->updateProfile(
                         $user,
                         $email,
                         $request->request->getString('current_password'),
-                        $request->request->getString('new_password')
+                        $newPassword,
+                        $newPasswordConfirmation
                     );
 
                     $this->addFlash('profile_success', 'profile.saved');

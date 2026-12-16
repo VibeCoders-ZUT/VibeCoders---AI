@@ -32,6 +32,12 @@
                     {{ (is_edit ? 'workout.edit.lead' : 'workout.new.lead')|trans }}
                 </p>
             </div>
+            {% if is_edit and workout %}
+                <a class="workout-btn workout-btn--danger-outline"
+                   href="{{ path('app_workout_delete', {id: workout.id}) }}">
+                    {{ 'workout.show.delete'|trans }}
+                </a>
+            {% endif %}
         </header>
 
         {% for message in app.flashes('workout_success') %}

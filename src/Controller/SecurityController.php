@@ -15,6 +15,7 @@ class SecurityController extends AbstractController
 {
     #[Route('/login', name: 'app_login', methods: ['GET', 'POST'])]
     public function login(
+        Request $request,
         AuthenticationUtils $authenticationUtils,
         LoginLockoutSubscriber $lockout
     ): Response {
@@ -29,6 +30,7 @@ class SecurityController extends AbstractController
             'last_email' => $email,
             'error' => $error,
             'retry_after' => $error ? $lockout->secondsUntilRetry($email) : 0,
+            'session_expired' => $request->query->getString('expired') === '1',
         ]);
     }
 

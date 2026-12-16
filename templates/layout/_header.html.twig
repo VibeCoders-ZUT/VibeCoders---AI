@@ -1,16 +1,38 @@
 {% import 'layout/_nav_icons.html.twig' as icons %}
-{# Wspólny nagłówek. Po zalogowaniu pokazuje menu poziome na komputerze i rozwijane na telefonie. #}
+{# Wspólny nagłówek. Po zalogowaniu pokazuje menu poziome, skrót konta i wylogowanie na komputerze oraz menu rozwijane na telefonie. #}
+{% set route = app.request ? app.request.attributes.get('_route') : '' %}
 <header class="site-header">
     <div class="site-shell site-header-inner">
         {% if app.user %}
             <a class="site-brand" href="{{ path('app_dashboard') }}">{{ 'app.wordmark'|trans }} <span aria-hidden="true">●</span></a>
             {% include 'layout/_navigation.html.twig' with {nav_class: 'site-nav-desktop'} %}
+            <div class="site-header-account">
+                <a class="site-user-chip"
+                   href="{{ path('app_profile_edit') }}"
+                   title="{{ app.user.userIdentifier }}">
+                    <span class="site-user-avatar" aria-hidden="true">{{ app.user.userIdentifier|first|upper }}</span>
+                    <span class="site-user-email">{{ app.user.userIdentifier }}</span>
+                </a>
+                <form class="site-logout-form" method="post" action="{{ path('app_logout') }}">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                    <button class="site-header-logout" type="submit">{{ 'profile.sign_out'|trans }}</button>
+                </form>
+            </div>
             <details class="site-menu-mobile">
                 <summary aria-label="{{ 'navigation.toggle'|trans }}">{{ icons.icon('menu') }}</summary>
-                {% include 'layout/_navigation.html.twig' with {nav_class: 'site-nav-mobile'} %}
+                <div class="site-nav-mobile-panel">
+                    {% include 'layout/_navigation.html.twig' with {nav_class: 'site-nav-mobile'} %}
+                    <form class="site-mobile-logout" method="post" action="{{ path('app_logout') }}">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                        <button class="site-nav-item site-nav-logout" type="submit">{{ 'profile.sign_out'|trans }}</button>
+                    </form>
+                </div>
             </details>
         {% else %}
             <a class="site-brand" href="{{ path('app_home') }}">{{ 'app.wordmark'|trans }} <span aria-hidden="true">●</span></a>
+            {% if route in ['app_login', 'app_register'] %}
+                <a class="site-header-link" href="{{ path('app_home') }}">{{ 'navigation.home'|trans }}</a>
+            {% endif %}
         {% endif %}
     </div>
 </header>

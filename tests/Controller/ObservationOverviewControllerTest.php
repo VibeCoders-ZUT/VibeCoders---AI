@@ -333,4 +333,83 @@ class ObservationOverviewControllerTest extends WebTestCase
 
         self::assertSelectorExists('.time-chart-empty');
     }
+
+    public function testContextualFiltersAutoSelectAndGoalTargetLine(): void
+    {
+        $client = static::createClient();
+        $em = $this->resetDatabase($client);
+
+        $user = (new User())
+            ->setEmail('ux@example.com')
+            ->setPassword('hashed');
+        $emptyUser = (new User())
+            ->setEmail('empty-ux@example.com')
+            ->setPassword('hashed');
+
+        $em->persist($user);
+        $em->persist($emptyUser);
+
+        $category = (new Category())
+            ->setUser($user)
+            ->setName('Wyciskanie maks.');
+        $obs1 = (new Observation())
+            ->setCategory($category)
+            ->setDate(new DateTimeImmutable('2026-12-01'))
+            ->setValue(90.0);
+        $obs2 = (new Observation())
+            ->setCategory($category)
+            ->setDate(new DateTimeImmutable('2026-12-10'))
+            ->setValue(95.0);
+        $goal = (new Goal())
+            ->setCategory($category)
+            ->setTargetValue(100.0)
+            ->setDeadline(new DateTimeImmutable('2027-03-01'));
+
+        $em->persist($category);
+        $em->persist($obs1);
+        $em->persist($obs2);
+        $em->persist($goal);
+        $em->flush();
+
+        $client->loginUser($user);
+
+        // Domyślny widok pomiarów pokazuje tylko selektor rodzaju pomiaru.
+        $client->request('GET', '/dashboard/observations');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('select#measurement');
+        self::assertSelectorNotExists('select#goal');
+        self::assertSelectorNotExists('select#category');
+        self::assertSelectorNotExists('select#exercise');
+        self::assertSelectorNotExists('select#muscle-group');
+
+        // Przełączenie na kategorię bez podawania ID automatycznie wybiera pierwszą kategorię.
+        $crawler = $client->request('GET', '/dashboard/observations?source=category');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('.observation-filter-error');
+        self::assertSelectorExists('select#category');
+        self::assertSelectorNotExists('select#measurement');
+        self::assertCount(2, $crawler->filter('#overview-chart-1-data tbody tr'));
+
+        // Przełączenie na cele bez podawania ID automatycznie wybiera pierwszy cel i rysuje linię celu.
+        $crawler = $client->request('GET', '/dashboard/observations?source=goal');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('.observation-filter-error');
+        self::assertSelectorExists('select#goal');
+        self::assertSelectorNotExists('select#measurement');
+        self::assertSelectorExists('.overview-goal-banner');
+        self::assertSelectorExists('.overview-metrics');
+        self::assertSelectorExists('.overview-chart-legend');
+        self::assertStringContainsString('Wartość docelowa:', $crawler->text());
+        self::assertStringContainsString(
+            'isReferenceLine',
+            (string) $crawler->filter('#overview-chart-1-plot')->attr('data-symfony--ux-chartjs--chart-view-value')
+        );
+
+        // Użytkownik bez celów widzi czytelny stan pusty zamiast komunikatu błędu.
+        $client->loginUser($emptyUser);
+        $client->request('GET', '/dashboard/observations?source=goal');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('.observation-filter-error');
+        self::assertSelectorExists('.workout-empty-state');
+    }
 }

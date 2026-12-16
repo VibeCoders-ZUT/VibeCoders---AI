@@ -1,4 +1,4 @@
-<section aria-labelledby="statistics-body-heading">
+<section id="body-statistics" aria-labelledby="statistics-body-heading">
     <h2 id="statistics-body-heading">{{ 'statistics.body'|trans }}</h2>
     {% if measurement_series|filter(series => series.points is not empty) is empty %}
         <p class="workout-info-card" role="status">{{ 'statistics.no_measurements'|trans }}</p>

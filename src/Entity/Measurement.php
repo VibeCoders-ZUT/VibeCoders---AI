@@ -8,6 +8,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: MeasurementRepository::class)]
+#[ORM\Index(name: 'IDX_MEASUREMENT_DATE', columns: ['date'])]
 class Measurement
 {
     #[ORM\Id]

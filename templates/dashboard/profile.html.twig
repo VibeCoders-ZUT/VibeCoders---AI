@@ -51,6 +51,14 @@
                     <small id="password-hint">{{ 'profile.password_hint'|trans }}</small>
                 </div>
 
+                <div class="profile-field">
+                    {{ ui.label('new_password_confirmation', 'profile.confirm_new_password') }}
+                    <input type="password" id="new_password_confirmation" name="new_password_confirmation"
+                           autocomplete="new-password" minlength="8"
+                           {{ ui.field_attributes('new_password_confirmation', field_errors.new_password_confirmation|default(null)) }}>
+                    {{ ui.field_error('new_password_confirmation', field_errors.new_password_confirmation|default(null)) }}
+                </div>
+
                 <input type="hidden" name="_csrf_token" value="{{ csrf_token('edit_profile') }}">
                 <button class="profile-button" type="submit">{{ 'profile.save'|trans }}</button>
             </form>
@@ -64,6 +72,20 @@
                     <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
                     <button class="profile-button" type="submit">{{ 'profile.sign_out'|trans }}</button>
                 </form>
+            </section>
+            <section class="profile-card">
+                <h2>{{ 'profile.privacy'|trans }}</h2>
+                <p>{{ 'profile.privacy_description'|trans }}</p>
+                <div class="profile-privacy-actions">
+                    <a class="profile-button" href="{{ path('app_privacy_policy') }}">
+                        {{ 'footer.privacy_policy'|trans }}
+                    </a>
+                    <a class="profile-button"
+                       href="{{ path('app_privacy_policy') }}#cookie-settings"
+                       data-cookie-open-settings>
+                        {{ 'footer.cookie_settings'|trans }}
+                    </a>
+                </div>
             </section>
             <section class="profile-card">
                 <h2>{{ 'deletion.heading'|trans }}</h2>

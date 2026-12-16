@@ -21,7 +21,8 @@ class UserProfileService
         User $user,
         string $email,
         string $currentPassword,
-        ?string $newPassword = null
+        ?string $newPassword = null,
+        ?string $newPasswordConfirmation = null
     ): User {
         if (
             !$this->passwordHasher->isPasswordValid(
@@ -60,6 +61,13 @@ class UserProfileService
                 || !preg_match('/[0-9]/', $newPassword)
             ) {
                 throw new FormValidationException(['new_password' => 'profile.invalid_new_password']);
+            }
+
+            if (
+                $newPasswordConfirmation !== null
+                && $newPassword !== $newPasswordConfirmation
+            ) {
+                throw new FormValidationException(['new_password_confirmation' => 'profile.password_mismatch']);
             }
 
             $user->setPassword(

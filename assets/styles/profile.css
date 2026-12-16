@@ -70,6 +70,7 @@
 
 .profile-delete-link { color: #a42f22; }
 .profile-side .profile-button { width: 100%; }
+.profile-privacy-actions { display: grid; gap: 10px; }
 
 .profile-field { margin-block: 16px; }
 .delete-confirmation-field { margin-block: 24px 28px; }

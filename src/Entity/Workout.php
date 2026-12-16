@@ -10,6 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: WorkoutRepository::class)]
+#[ORM\Index(name: 'IDX_WORKOUT_DATE', columns: ['date'])]
 class Workout
 {
     #[ORM\Id]

@@ -30,13 +30,14 @@ final class DashboardControllerTest extends WebTestCase
         $firstDay = $today->modify('first day of this month');
         $previousMonth = $firstDay->modify('-1 day');
 
-        foreach ([
+        $workoutDates = [
             [$user, $today],
             [$user, $firstDay],
             [$user, $previousMonth],
             [$user, $today->modify('+1 day')],
             [$otherUser, $today],
-        ] as [$owner, $date]) {
+        ];
+        foreach ($workoutDates as [$owner, $date]) {
             $entityManager->persist((new Workout())->setUser($owner)->setName('Trening')->setDate($date));
         }
 
@@ -77,5 +78,15 @@ final class DashboardControllerTest extends WebTestCase
         self::assertSelectorTextSame('#dashboard-last-workout', 'Brak treningów');
         self::assertSelectorTextSame('#dashboard-monthly-workouts', '0');
         self::assertSelectorTextSame('#dashboard-last-weight', 'Brak pomiaru');
+        self::assertSelectorExists('.dashboard-onboarding');
+    }
+
+    public function testLoginShowsSessionExpiredBannerWhenExpiredQueryParamPresent(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', '/login?expired=1');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.ui-notice--warning', 'Sesja wygasła');
     }
 }

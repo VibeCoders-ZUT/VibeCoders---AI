@@ -214,13 +214,17 @@ class ObservationControllerTest extends WebTestCase
         . $category->getId()
         . '/observations';
 
-        // Wszystkie obserwacje.
+        // Wszystkie obserwacje oraz lista checkboxów do wyboru rekordów (WYS-4).
         $crawler = $client->request('GET', $url);
 
         self::assertResponseIsSuccessful();
         self::assertCount(
             3,
             $crawler->filter('.observation-table tbody tr')
+        );
+        self::assertCount(
+            3,
+            $crawler->filter('input[name="observations[]"]')
         );
 
         // Filtrowanie według zakresu dat.

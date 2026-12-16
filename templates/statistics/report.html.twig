@@ -1,20 +1,40 @@
 {% extends 'statistics/index.html.twig' %}
 {% import 'components/_pagination.html.twig' as pager %}
 
-{% block title %}{{ 'statistics.report'|trans }} – Wykresix{% endblock %}
+{% block title %}{{ 'statistics.report'|trans }} – {{ 'app.name'|trans }}{% endblock %}
 
 {% block body %}
-    <div class="workout-container statistics-container">
+    <div class="workout-container statistics-container" data-controller="print">
         <header class="workout-page-header">
             <div class="workout-page-header-copy">
                 <p class="workout-eyebrow">{{ 'navigation.statistics'|trans }}</p>
                 <h1>{{ 'statistics.report'|trans }}</h1>
                 <p class="workout-lead">{{ 'statistics.report_lead'|trans }}</p>
+                {% if not error %}
+                    <p class="statistics-report-meta">
+                        {% if filter_from or filter_to %}
+                            {{ 'statistics.report_period_range'|trans({
+                                '%from%': filter_from ? filter_from|date('d.m.Y') : '…',
+                                '%to%': filter_to ? filter_to|date('d.m.Y') : '…'
+                            }) }}
+                        {% else %}
+                            {{ 'statistics.report_period_all'|trans }}
+                        {% endif %}
+                        · {{ 'statistics.report_generated'|trans({'%date%': today|date('d.m.Y')}) }}
+                    </p>
+                {% endif %}
             </div>
+            <button type="button"
+                    class="workout-btn workout-btn--primary statistics-print-btn"
+                    data-action="print#print">
+                {{ 'statistics.print_report'|trans }}
+            </button>
         </header>
 
-        {% include 'statistics/_view_links.html.twig' %}
-        {% include 'statistics/_filters.html.twig' %}
+        <div class="statistics-no-print">
+            {% include 'statistics/_view_links.html.twig' %}
+            {% include 'statistics/_filters.html.twig' %}
+        </div>
 
         {% if not error %}
             <section class="workout-info-card" aria-labelledby="report-history">
@@ -47,11 +67,13 @@
                             </tbody>
                         </table>
                     </div>
-                    {{ pager.pagination('app_statistics_report', pagination, {
-                        from: filter_from,
-                        to: filter_to,
-                        exercise: selected_exercise ? selected_exercise.id : 0
-                    }) }}
+                    <div class="statistics-no-print">
+                        {{ pager.pagination('app_statistics_report', pagination, {
+                            from: filter_from,
+                            to: filter_to,
+                            exercise: selected_exercise ? selected_exercise.id : 0
+                        }) }}
+                    </div>
                 {% endif %}
             </section>
 

@@ -63,5 +63,30 @@
                 {{ (is_report ? 'statistics.reset_report' : 'statistics.clear')|trans }}
             </a>
         </div>
+
+        {% if date_presets is defined %}
+            <div class="overview-presets-row statistics-presets-row">
+                <span class="overview-presets-label">{{ 'statistics.quick_range'|trans }}</span>
+                <div class="overview-presets-list">
+                    {% for key, preset in date_presets %}
+                        {% set preset_params = {} %}
+                        {% if selected_exercise %}
+                            {% set preset_params = preset_params|merge({exercise: selected_exercise.id}) %}
+                        {% endif %}
+                        {% if preset.from %}
+                            {% set preset_params = preset_params|merge({from: preset.from}) %}
+                        {% endif %}
+                        {% if preset.to %}
+                            {% set preset_params = preset_params|merge({to: preset.to}) %}
+                        {% endif %}
+                        <a class="overview-preset-chip{% if active_preset|default('') == key %} is-active{% endif %}"
+                           href="{{ path(filter_route, preset_params) }}"
+                           {% if active_preset|default('') == key %}aria-current="true"{% endif %}>
+                            {{ preset.label|trans }}
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
     </form>
 </section>

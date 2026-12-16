@@ -270,12 +270,13 @@ class StatisticsControllerTest extends WebTestCase
         $em->persist($user);
         $em->persist($otherUser);
 
-        foreach ([
+        $records = [
             [$user, '2020-12-01', 80.5, 33.5],
             [$user, '2020-12-10', 81.5, null],
             [$user, '2020-12-11', 82.5, 34.0],
             [$otherUser, '2020-12-02', 99.0, 40.0],
-        ] as [$owner, $date, $weight, $arm]) {
+        ];
+        foreach ($records as [$owner, $date, $weight, $arm]) {
             $em->persist((new Measurement())
                 ->setUser($owner)
                 ->setDate(new DateTimeImmutable($date))

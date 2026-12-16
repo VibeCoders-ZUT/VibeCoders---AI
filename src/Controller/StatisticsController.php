@@ -182,6 +182,37 @@ class StatisticsController extends AbstractController
             $error = $exception->getMessage();
         }
 
+        $datePresets = [
+            '30d' => [
+                'label' => 'statistics.preset.30d',
+                'from' => $today->modify('-29 days')->format('Y-m-d'),
+                'to' => $today->format('Y-m-d'),
+            ],
+            '90d' => [
+                'label' => 'statistics.preset.90d',
+                'from' => $today->modify('-89 days')->format('Y-m-d'),
+                'to' => $today->format('Y-m-d'),
+            ],
+            '180d' => [
+                'label' => 'statistics.preset.180d',
+                'from' => $today->modify('-179 days')->format('Y-m-d'),
+                'to' => $today->format('Y-m-d'),
+            ],
+            'all' => [
+                'label' => 'statistics.preset.all',
+                'from' => '',
+                'to' => '',
+            ],
+        ];
+
+        $activePreset = 'custom';
+        foreach ($datePresets as $key => $preset) {
+            if ($from === $preset['from'] && $to === $preset['to']) {
+                $activePreset = $key;
+                break;
+            }
+        }
+
         return $this->render($report ? 'statistics/report.html.twig' : 'statistics/index.html.twig', [
             'exercises' => $exercises,
             'selected_exercise' => $selectedExercise,
@@ -192,6 +223,9 @@ class StatisticsController extends AbstractController
             'comparison_error' => $comparisonError,
             'filter_from' => $from,
             'filter_to' => $to,
+            'today' => $today,
+            'date_presets' => $datePresets,
+            'active_preset' => $activePreset,
             'error' => $error,
             'field_errors' => $fieldErrors,
             'weekly_points' => $weeklyPoints,
@@ -199,7 +233,9 @@ class StatisticsController extends AbstractController
             'measurement_series' => $measurementSeries,
             'history' => $history,
             'pagination' => $pagination,
-            'report_results' => $report ? array_column($statistics['workouts'] ?? [], 'maximum_weight', 'workout_id') : [],
+            'report_results' => $report
+                ? array_column($statistics['workouts'] ?? [], 'maximum_weight', 'workout_id')
+                : [],
             'is_report' => $report,
         ]);
     }

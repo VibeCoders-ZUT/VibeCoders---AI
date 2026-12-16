@@ -3,10 +3,10 @@
     {% include 'components/_time_series_chart.html.twig' with {
         chart_id: chart_id,
         title: measurement.label,
-        description: 'Zmiany zapisanych pomiarów w wybranym okresie.',
+        description: measurement.unit == unit_weight ? 'statistics.body.weight_desc' : 'statistics.body.circumference_desc',
         chart: measurement.chart,
         points: measurement.points,
-        date_label: 'Data pomiaru',
+        date_label: 'measurement.field.date',
         value_label: measurement.label,
         unit: measurement.unit
     } only %}
@@ -16,7 +16,7 @@
         <div class="body-statistics-summary">
 
             <div>
-                <span>Ostatni pomiar</span>
+                <span>{{ 'statistics.body.latest'|trans }}</span>
                 <strong>
                     {{ measurement.latest.value|pl_number }}
                     {{ measurement.unit }}
@@ -24,7 +24,7 @@
             </div>
 
             <div>
-                <span>Zmiana w okresie</span>
+                <span>{{ 'statistics.body.change'|trans }}</span>
                 <strong>
                     {% if measurement.change is not null %}
                         {{ measurement.change > 0 ? '+' : '' }}{{ measurement.change|pl_number }}
@@ -36,7 +36,7 @@
             </div>
 
             <div>
-                <span>Liczba pomiarów</span>
+                <span>{{ 'statistics.body.count'|trans }}</span>
                 <strong>{{ measurement.count }}</strong>
             </div>
 

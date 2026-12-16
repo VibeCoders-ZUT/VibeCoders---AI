@@ -1,0 +1,22 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'error.page_title_404'|trans }}{% endblock %}
+{% block main_attributes %} class="site-shell site-error-main"{% endblock %}
+
+{% block body %}
+    <section class="site-error-card" aria-labelledby="error-title">
+        <p class="site-error-eyebrow">{{ 'error.404.eyebrow'|trans }}</p>
+        <h1 id="error-title">{{ 'error.404.title'|trans }}</h1>
+        <p class="site-error-text">{{ 'error.404.description'|trans }}</p>
+        <div class="site-error-actions">
+            {% if app.user %}
+                <a class="site-error-btn site-error-btn--primary" href="{{ path('app_dashboard') }}">
+                    {{ 'error.action.dashboard'|trans }}
+                </a>
+            {% endif %}
+            <a class="site-error-btn{% if not app.user %} site-error-btn--primary{% endif %}" href="{{ path('app_home') }}">
+                {{ 'error.action.home'|trans }}
+            </a>
+        </div>
+    </section>
+{% endblock %}

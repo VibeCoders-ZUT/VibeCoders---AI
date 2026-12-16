@@ -3,12 +3,19 @@
 namespace App\EventSubscriber;
 
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 class SessionTimeoutSubscriber implements EventSubscriberInterface
 {
     private const MAX_IDLE_TIME = 3600;
+
+    public function __construct(
+        private readonly UrlGeneratorInterface $urlGenerator
+    ) {
+    }
 
     public static function getSubscribedEvents(): array
     {
@@ -43,6 +50,9 @@ class SessionTimeoutSubscriber implements EventSubscriberInterface
             && $currentTime - $lastActivity >= self::MAX_IDLE_TIME
         ) {
             $session->invalidate();
+            $event->setResponse(new RedirectResponse(
+                $this->urlGenerator->generate('app_login', ['expired' => 1])
+            ));
 
             return;
         }

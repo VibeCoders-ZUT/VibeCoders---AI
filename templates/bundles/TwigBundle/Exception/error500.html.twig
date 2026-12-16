@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'error.page_title_500'|trans }}{% endblock %}
+{% block main_attributes %} class="site-shell site-error-main"{% endblock %}
+
+{% block body %}
+    <section class="site-error-card" aria-labelledby="error-title">
+        <p class="site-error-eyebrow">{{ 'error.500.eyebrow'|trans }}</p>
+        <h1 id="error-title">{{ 'error.500.title'|trans }}</h1>
+        <p class="site-error-text">{{ 'error.500.description'|trans }}</p>
+        <div class="site-error-actions">
+            <a class="site-error-btn site-error-btn--primary" href="{{ app.request ? app.request.uri : path('app_home') }}">
+                {{ 'error.action.retry'|trans }}
+            </a>
+            <a class="site-error-btn" href="{{ path('app_home') }}">
+                {{ 'error.action.home'|trans }}
+            </a>
+        </div>
+    </section>
+{% endblock %}
