@@ -199,3 +199,54 @@
         height: 240px;
     }
 }
+
+/* Statystyki ciala - WBS 4.5.2 */
+
+.body-statistics-chart {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+    border: 1px solid #e2e2e6;
+    border-radius: 19px;
+    overflow: hidden;
+}
+
+.body-statistics-chart > .time-chart {
+    border: 0;
+    flex: 1;
+    margin: 0;
+}
+
+.body-statistics-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    padding: 20px;
+    border-top: 1px solid #e2e2e6;
+}
+
+.body-statistics-summary > div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.body-statistics-summary span {
+    color: #5b5b63;
+    font-size: 13px;
+}
+
+.body-statistics-summary strong {
+    color: #111113;
+    font-size: 19px;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+    .body-statistics-summary {
+        grid-template-columns: 1fr;
+    }
+}

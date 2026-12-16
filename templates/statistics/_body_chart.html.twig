@@ -1,0 +1,47 @@
+<div class="body-statistics-chart">
+
+    {% include 'components/_time_series_chart.html.twig' with {
+        chart_id: chart_id,
+        title: measurement.label,
+        description: 'Zmiany zapisanych pomiarów w wybranym okresie.',
+        chart: measurement.chart,
+        points: measurement.points,
+        date_label: 'Data pomiaru',
+        value_label: measurement.label,
+        unit: measurement.unit
+    } only %}
+
+    {% if measurement.has_data %}
+
+        <div class="body-statistics-summary">
+
+            <div>
+                <span>Ostatni pomiar</span>
+                <strong>
+                    {{ measurement.latest.value|pl_number }}
+                    {{ measurement.unit }}
+                </strong>
+            </div>
+
+            <div>
+                <span>Zmiana w okresie</span>
+                <strong>
+                    {% if measurement.change is not null %}
+                        {{ measurement.change > 0 ? '+' : '' }}{{ measurement.change|pl_number }}
+                        {{ measurement.unit }}
+                    {% else %}
+                        —
+                    {% endif %}
+                </strong>
+            </div>
+
+            <div>
+                <span>Liczba pomiarów</span>
+                <strong>{{ measurement.count }}</strong>
+            </div>
+
+        </div>
+
+    {% endif %}
+
+</div>

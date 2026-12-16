@@ -4,11 +4,11 @@ namespace App\Controller;
 
 use App\Entity\User;
 use App\Repository\WorkoutRepository;
+use App\Service\BodyStatisticsService;
 use App\Service\DateRangeService;
 use App\Service\ExerciseService;
 use App\Service\FormValidationException;
 use App\Service\StatisticsDataService;
-use App\Service\TimeSeriesChartBuilder;
 use App\Service\WorkoutHistoryService;
 use App\Service\WorkoutStatisticsService;
 use DateTimeImmutable;
@@ -43,7 +43,7 @@ class StatisticsController extends AbstractController
         WorkoutStatisticsService $statisticsService,
         StatisticsDataService $dataService,
         ChartBuilderInterface $chartBuilder,
-        TimeSeriesChartBuilder $timeSeriesChartBuilder,
+        BodyStatisticsService $bodyStatisticsService,
         WorkoutRepository $workouts,
         bool $report = false
     ): Response {
@@ -94,13 +94,7 @@ class StatisticsController extends AbstractController
             $workoutThrough = $range['to'] === null || $range['to'] > $today ? $today : $range['to'];
             $workoutCount = $dataService->countWorkouts($user, $range['from'], $workoutThrough);
 
-            foreach ($dataService->getMeasurementSeries($user, $range['from'], $range['to']) as $key => $points) {
-                $measurementSeries[$key] = [
-                    ...StatisticsDataService::MEASUREMENTS[$key],
-                    'points' => $points,
-                    'chart' => $points === [] ? null : $timeSeriesChartBuilder->build($points),
-                ];
-            }
+            $measurementSeries = $bodyStatisticsService->getStatistics($user, $range['from'], $range['to']);
 
             if ($report) {
                 $limit = WorkoutHistoryService::PER_PAGE;
