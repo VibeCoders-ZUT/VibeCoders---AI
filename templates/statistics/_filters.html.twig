@@ -1,0 +1,67 @@
+{% set filter_route = is_report ? 'app_statistics_report' : 'app_statistics' %}
+{% import 'components/_form.html.twig' as ui %}
+<section class="workout-info-card">
+    <h2>{{ 'statistics.period'|trans }}</h2>
+
+    {% if error and field_errors is empty %}
+        <p class="observation-filter-error" role="alert">
+            {{ error }}
+        </p>
+    {% endif %}
+
+    <form method="get"
+          action="{{ path(filter_route) }}"
+          class="observation-filter-form statistics-filter-form">
+
+        <div class="measure-field">
+            <label for="statistics-from">{{ 'statistics.from'|trans }}</label>
+            <input type="date"
+                   id="statistics-from"
+                   name="from"
+                   value="{{ filter_from }}"
+                   {{ ui.field_attributes('statistics-from', field_errors.from|default(null)) }}>
+            {{ ui.field_error('statistics-from', field_errors.from|default(null)) }}
+        </div>
+
+        <div class="measure-field">
+            <label for="statistics-to">{{ 'statistics.to'|trans }}</label>
+            <input type="date"
+                   id="statistics-to"
+                   name="to"
+                   value="{{ filter_to }}"
+                   {{ ui.field_attributes('statistics-to', field_errors.to|default(null)) }}>
+            {{ ui.field_error('statistics-to', field_errors.to|default(null)) }}
+        </div>
+
+        <div class="measure-field">
+            <label for="statistics-exercise">{{ 'statistics.exercise'|trans }}</label>
+
+            <select id="statistics-exercise" name="exercise">
+                {% if exercises is empty %}
+                    <option value="0">{{ 'statistics.no_exercises'|trans }}</option>
+                {% endif %}
+
+                {% for exercise in exercises %}
+                    <option value="{{ exercise.id }}"
+                        {% if selected_exercise and selected_exercise.id == exercise.id %}
+                            selected
+                        {% endif %}>
+                        {{ exercise.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="observation-filter-actions">
+            <button class="workout-btn workout-btn--primary"
+                    type="submit">
+                {{ 'statistics.apply'|trans }}
+            </button>
+
+            <a class="workout-btn"
+               href="{{ path(filter_route) }}">
+                {{ (is_report ? 'statistics.reset_report' : 'statistics.clear')|trans }}
+            </a>
+        </div>
+    </form>
+</section>

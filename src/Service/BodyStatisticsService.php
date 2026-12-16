@@ -30,14 +30,7 @@ class BodyStatisticsService
 
         $statistics = [];
 
-        foreach (StatisticsDataService::MEASUREMENTS as $key => $measurement) {
-            $points = $this->dataService->getMeasurementPoints(
-                $user,
-                $key,
-                $from,
-                $to
-            );
-
+        foreach ($this->dataService->getMeasurementSeries($user, $from, $to) as $key => $points) {
             $count = count($points);
 
             $first = $points[0] ?? null;
@@ -48,10 +41,9 @@ class BodyStatisticsService
                 : null;
 
             $statistics[$key] = [
-                'label' => $measurement['label'],
-                'unit' => $measurement['unit'],
+                ...StatisticsDataService::MEASUREMENTS[$key],
                 'points' => $points,
-                'chart' => $this->chartBuilder->build($points),
+                'chart' => $points === [] ? null : $this->chartBuilder->build($points),
                 'count' => $count,
                 'first' => $first,
                 'latest' => $latest,

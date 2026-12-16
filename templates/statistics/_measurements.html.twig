@@ -1,0 +1,15 @@
+<section aria-labelledby="statistics-body-heading">
+    <h2 id="statistics-body-heading">{{ 'statistics.body'|trans }}</h2>
+    {% if measurement_series|filter(series => series.points is not empty) is empty %}
+        <p class="workout-info-card" role="status">{{ 'statistics.no_measurements'|trans }}</p>
+    {% else %}
+        <div class="statistics-secondary-grid">
+            {% for key, series in measurement_series %}
+                {% include 'statistics/_body_chart.html.twig' with {
+                    chart_id: 'statistics-measurement-' ~ key,
+                    measurement: series
+                } only %}
+            {% endfor %}
+        </div>
+    {% endif %}
+</section>

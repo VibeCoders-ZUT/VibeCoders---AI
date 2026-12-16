@@ -1,0 +1,73 @@
+{% extends 'statistics/index.html.twig' %}
+{% import 'components/_pagination.html.twig' as pager %}
+
+{% block title %}{{ 'statistics.report'|trans }} – Wykresix{% endblock %}
+
+{% block body %}
+    <div class="workout-container statistics-container">
+        <header class="workout-page-header">
+            <div class="workout-page-header-copy">
+                <p class="workout-eyebrow">{{ 'navigation.statistics'|trans }}</p>
+                <h1>{{ 'statistics.report'|trans }}</h1>
+                <p class="workout-lead">{{ 'statistics.report_lead'|trans }}</p>
+            </div>
+        </header>
+
+        {% include 'statistics/_view_links.html.twig' %}
+        {% include 'statistics/_filters.html.twig' %}
+
+        {% if not error %}
+            <section class="workout-info-card" aria-labelledby="report-history">
+                <h2 id="report-history">{{ 'statistics.history'|trans }}</h2>
+                {% if history is empty %}
+                    <p role="status">{{ 'statistics.no_workouts'|trans }}</p>
+                {% else %}
+                    <p>{{ 'statistics.report_count'|trans({'%count%': workout_count}) }}</p>
+                    <div class="statistics-table-wrap" role="region" aria-labelledby="report-history" tabindex="0">
+                        <table class="statistics-table statistics-table--compact">
+                            <thead>
+                                <tr>
+                                    <th scope="col">{{ 'chart.date'|trans }}</th>
+                                    <th scope="col">{{ 'statistics.workout'|trans }}</th>
+                                    {% if selected_exercise %}
+                                        <th scope="col">{{ 'statistics.report_weight'|trans({'%exercise%': selected_exercise.name}) }}</th>
+                                    {% endif %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for workout in history %}
+                                    <tr>
+                                        <td><time datetime="{{ workout.date|date('Y-m-d') }}">{{ workout.date|date }}</time></td>
+                                        <td><a href="{{ path('app_workout_show', {id: workout.id}) }}">{{ workout.name }}</a></td>
+                                        {% if selected_exercise %}
+                                            <td>{{ report_results[workout.id] is defined ? report_results[workout.id]|pl_number : '—' }}</td>
+                                        {% endif %}
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {{ pager.pagination('app_statistics_report', pagination, {
+                        from: filter_from,
+                        to: filter_to,
+                        exercise: selected_exercise ? selected_exercise.id : 0
+                    }) }}
+                {% endif %}
+            </section>
+
+            {% if statistics is not null %}
+                {% include 'components/_time_series_chart.html.twig' with {
+                    chart_id: 'report-workout-chart',
+                    title: 'statistics.load_chart',
+                    description: selected_exercise.name,
+                    value_label: 'statistics.load',
+                    unit: unit_weight,
+                    chart: statistics.chart,
+                    points: statistics.points
+                } only %}
+            {% endif %}
+
+            {% include 'statistics/_measurements.html.twig' %}
+        {% endif %}
+    </div>
+{% endblock %}

@@ -41,7 +41,7 @@
 
             <input type="hidden" name="compare[]" value="">
 
-            <div class="statistics-table-wrap">
+            <div class="statistics-table-wrap" role="region" aria-labelledby="statistics-comparison-heading" tabindex="0">
                 <table class="statistics-table">
                     <thead>
                         <tr>
@@ -60,13 +60,15 @@
                         {% for workout in statistics.workouts %}
                             <tr>
                                 <td>
-                                    <input type="checkbox"
+                                    <label class="statistics-compare-target">
+                                        <input type="checkbox"
                                            name="compare[]"
                                            value="{{ workout.workout_id }}"
                                            aria-label="Porównaj {{ workout.workout_name }} z {{ workout.date|date('d.m.Y') }}"
                                            {% if workout.workout_id in selected_ids %}
                                                checked
                                            {% endif %}>
+                                    </label>
                                 </td>
 
                                 <td>

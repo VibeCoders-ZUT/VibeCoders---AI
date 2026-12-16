@@ -5,7 +5,9 @@ namespace App\Repository;
 use App\Entity\User;
 use App\Entity\Workout;
 use App\Entity\WorkoutExercise;
+use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -47,24 +49,55 @@ class WorkoutRepository extends ServiceEntityRepository
     }
 
     /**
+     * @return list<array{id: int, date: DateTimeImmutable, name: string}>
+     */
+    public function findReportHistory(
+        User $user,
+        ?DateTimeImmutable $from,
+        DateTimeImmutable $to,
+        int $offset,
+        int $limit
+    ): array {
+        $query = $this->createQueryBuilder('w')
+            ->select('w.id', 'w.date', 'w.name')
+            ->andWhere('w.user = :user')
+            ->andWhere('w.date <= :to')
+            ->setParameter('user', $user)
+            ->setParameter('to', $to, Types::DATE_IMMUTABLE)
+            ->orderBy('w.date', 'ASC')
+            ->addOrderBy('w.id', 'ASC');
+
+        if ($from !== null) {
+            $query->andWhere('w.date >= :from')->setParameter('from', $from, Types::DATE_IMMUTABLE);
+        }
+
+        return $query->setFirstResult($offset)->setMaxResults($limit)->getQuery()->getArrayResult();
+    }
+
+    /**
      * Zwraca jedną stronę treningów użytkownika od najnowszego (data, a przy tej samej dacie id).
      *
      * @return list<Workout>
      */
-    public function findPageByUser(User $user, int $offset, int $limit): array
-    {
-        /** @var list<Workout> $workouts */
-        $workouts = $this->createQueryBuilder('w')
+    public function findPageByUser(
+        User $user,
+        int $offset,
+        int $limit,
+        ?DateTimeImmutable $through = null
+    ): array {
+        $query = $this->createQueryBuilder('w')
             ->andWhere('w.user = :user')
             ->setParameter('user', $user)
             ->orderBy('w.date', 'DESC')
             ->addOrderBy('w.id', 'DESC')
             ->setFirstResult($offset)
-            ->setMaxResults($limit)
-            ->getQuery()
-            ->getResult();
+            ->setMaxResults($limit);
 
-        return $workouts;
+        if ($through !== null) {
+            $query->andWhere('w.date <= :through')->setParameter('through', $through, Types::DATE_IMMUTABLE);
+        }
+
+        return $query->getQuery()->getResult();
     }
 
     /**

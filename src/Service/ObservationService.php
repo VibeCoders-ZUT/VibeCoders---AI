@@ -16,7 +16,8 @@ class ObservationService
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
-        private readonly ValidatorInterface $validator
+        private readonly ValidatorInterface $validator,
+        private readonly GoalService $goalService
     ) {
     }
 
@@ -44,6 +45,8 @@ class ObservationService
 
         $this->entityManager->persist($observation);
         $this->entityManager->flush();
+        // Zapisana obserwacja może spełniać wartość docelową celu kategorii (CEL-6).
+        $this->goalService->evaluateCategory($category);
 
         return $observation;
     }
@@ -70,6 +73,7 @@ class ObservationService
         $this->assertEntityValid($observation);
 
         $this->entityManager->flush();
+        $this->goalService->evaluateCategory($category);
 
         return $observation;
     }

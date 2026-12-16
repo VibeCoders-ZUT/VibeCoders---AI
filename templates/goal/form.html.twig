@@ -1,0 +1,113 @@
+{% extends 'base.html.twig' %}
+{% import 'components/_form.html.twig' as ui %}
+{% import 'goal/_card.html.twig' as cards %}
+
+{% block title %}{{ (is_edit ? 'goal.edit.page_title' : 'goal.new.page_title')|trans }}{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/workouts.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/goals.css') }}">
+{% endblock %}
+
+{% block main_attributes %} class="site-shell workout-main"{% endblock %}
+
+{% block body %}
+    <div class="workout-container">
+        <a class="workout-back-link" href="{{ path('app_goals') }}">
+            <span aria-hidden="true">←</span> {{ 'goal.title'|trans }}
+        </a>
+
+        <header class="workout-page-header">
+            <div class="workout-page-header-copy">
+                <p class="workout-eyebrow">{{ 'goal.title'|trans }}</p>
+                <h1>{{ (is_edit ? 'goal.edit.title' : 'goal.new.title')|trans }}</h1>
+                <p class="workout-lead">{{ 'goal.form.lead'|trans }}</p>
+            </div>
+            {% if is_edit %}
+                <a class="workout-btn workout-btn--danger-outline" href="{{ path('app_goal_delete', {id: goal.id}) }}">
+                    {{ 'goal.action.delete'|trans }}
+                </a>
+            {% endif %}
+        </header>
+
+        {{ ui.notice(error) }}
+
+        {% if categories is empty %}
+            <div class="workout-empty-state">
+                <strong>{{ 'goal.no_categories.title'|trans }}</strong>
+                <p>{{ 'goal.no_categories.text'|trans }}</p>
+                <a class="workout-btn workout-btn--primary" href="{{ path('app_categories') }}">
+                    {{ 'goal.no_categories.action'|trans }}
+                </a>
+            </div>
+        {% else %}
+            <div class="goal-form-layout">
+                <section class="workout-info-card" aria-labelledby="goal-form-heading">
+                    <h2 id="goal-form-heading">{{ 'goal.form.heading'|trans }}</h2>
+
+                    <form method="post" action="{{ action_url }}" class="goal-form" id="goal-form" novalidate data-turbo="false">
+                        <input type="hidden" name="_csrf_token" value="{{ csrf_token(csrf_id) }}">
+
+                        <div class="workout-field">
+                            {{ ui.label('goal-category', 'goal.field.category', required: true, class: 'workout-field-label') }}
+                            <select id="goal-category"
+                                    name="category"
+                                    required
+                                    {{ ui.field_attributes('goal-category', field_errors.category|default(null)) }}>
+                                <option value="">{{ 'goal.placeholder.category'|trans }}</option>
+                                {% for category in categories %}
+                                    <option value="{{ category.id }}"{% if values.category == (category.id ~ '') %} selected{% endif %}>
+                                        {{ category.name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            {{ ui.field_error('goal-category', field_errors.category|default(null)) }}
+                        </div>
+
+                        <div class="goal-form-row">
+                            <div class="workout-field">
+                                {{ ui.label('goal-target', 'goal.field.target', required: true, class: 'workout-field-label') }}
+                                <input type="text"
+                                       inputmode="decimal"
+                                       id="goal-target"
+                                       name="target"
+                                       value="{{ values.target }}"
+                                       placeholder="{{ 'goal.placeholder.target'|trans }}"
+                                       required
+                                       {{ ui.field_attributes('goal-target', field_errors.target|default(null), 'goal-target-hint') }}>
+                                <p class="workout-field-hint" id="goal-target-hint">{{ 'goal.hint.target'|trans }}</p>
+                                {{ ui.field_error('goal-target', field_errors.target|default(null)) }}
+                            </div>
+
+                            <div class="workout-field">
+                                {{ ui.label('goal-deadline', 'goal.field.deadline', required: true, class: 'workout-field-label') }}
+                                <input type="date"
+                                       id="goal-deadline"
+                                       name="deadline"
+                                       value="{{ values.deadline }}"
+                                       min="{{ min_date }}"
+                                       required
+                                       {{ ui.field_attributes('goal-deadline', field_errors.deadline|default(null)) }}>
+                                {{ ui.field_error('goal-deadline', field_errors.deadline|default(null)) }}
+                            </div>
+                        </div>
+
+                        <p class="goal-form-note">{{ 'goal.hint.achievement'|trans }}</p>
+
+                        <div class="goal-form-actions">
+                            <a class="workout-btn" href="{{ path('app_goals') }}">{{ 'goal.action.cancel'|trans }}</a>
+                            <button class="workout-btn workout-btn--primary" type="submit">{{ 'goal.action.save'|trans }}</button>
+                        </div>
+                    </form>
+                </section>
+
+                {% if is_edit and progress %}
+                    <aside class="goal-form-preview" aria-labelledby="goal-preview-heading">
+                        <h2 id="goal-preview-heading">{{ 'goal.form.current_progress'|trans }}</h2>
+                        {{ cards.card(progress, false) }}
+                    </aside>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

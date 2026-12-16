@@ -7,6 +7,7 @@ use App\Entity\User;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 class BodyStatisticsControllerTest extends WebTestCase
 {
@@ -93,10 +94,18 @@ class BodyStatisticsControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         $weightRows = $crawler->filter(
-            '#body-weight-chart-data tbody tr'
+            '#statistics-measurement-weight-data tbody tr'
         );
 
         self::assertCount(3, $weightRows);
+        self::assertCount(5, $crawler->filter('.body-statistics-chart'));
+        $weightSummary = $weightRows->first()
+            ->closest('.body-statistics-chart')
+            ->filter('.body-statistics-summary strong');
+        self::assertSame(
+            ['85 kg', '+5 kg', '3'],
+            $weightSummary->each(static fn (Crawler $value): string => $value->text())
+        );
 
         self::assertStringContainsString(
             '85',
@@ -113,29 +122,29 @@ class BodyStatisticsControllerTest extends WebTestCase
             self::assertCount(
                 2,
                 $crawler->filter(
-                    '#body-' . $type . '-chart-data tbody tr'
+                    '#statistics-measurement-' . $type . '-data tbody tr'
                 )
             );
         }
 
         // Sprawdzenie wybranych wartosci.
         self::assertSelectorTextContains(
-            '#body-arm-chart-data tbody tr:last-child',
+            '#statistics-measurement-arm-data tbody tr:last-child',
             '38'
         );
 
         self::assertSelectorTextContains(
-            '#body-chest-chart-data tbody tr:last-child',
+            '#statistics-measurement-chest-data tbody tr:last-child',
             '105'
         );
 
         self::assertSelectorTextContains(
-            '#body-waist-chart-data tbody tr:last-child',
+            '#statistics-measurement-waist-data tbody tr:last-child',
             '82'
         );
 
         self::assertSelectorTextContains(
-            '#body-thigh-chart-data tbody tr:last-child',
+            '#statistics-measurement-thigh-data tbody tr:last-child',
             '60'
         );
 
@@ -150,28 +159,24 @@ class BodyStatisticsControllerTest extends WebTestCase
         self::assertCount(
             1,
             $crawler->filter(
-                '#body-weight-chart-data tbody tr'
+                '#statistics-measurement-weight-data tbody tr'
             )
         );
 
         self::assertSelectorTextContains(
-            '#body-weight-chart-data tbody tr',
+            '#statistics-measurement-weight-data tbody tr',
             '84'
         );
 
         // Brak danych w wybranym okresie.
-        $crawler = $client->request(
+        $client->request(
             'GET',
             $url . '?from=2020-01-01&to=2020-01-31'
         );
 
         self::assertResponseIsSuccessful();
 
-        self::assertCount(
-            5,
-            $crawler->filter(
-                '.body-statistics-chart .time-chart-empty'
-            )
-        );
+        self::assertSelectorTextContains('main', 'Brak pomiarów ciała w wybranym okresie.');
+        self::assertSelectorNotExists('.body-statistics-chart');
     }
 }
