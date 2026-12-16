@@ -26,6 +26,13 @@
             {{ ui.notice(message, 'success') }}
         {% endfor %}
 
+        {% if session_expired|default(false) %}
+            <div class="ui-notice ui-notice--warning" role="status">
+                <strong>{{ 'login.session_expired_title'|trans }}</strong>
+                <p>{{ 'login.session_expired_body'|trans }}</p>
+            </div>
+        {% endif %}
+
         {% if retry_after > 0 %}
             <div class="ui-notice ui-notice--warning" role="alert">
                 <strong>{{ 'login.locked'|trans }}</strong>
@@ -44,7 +51,9 @@
                 <label class="auth-label" for="email">{{ 'form.email'|trans }} <span aria-hidden="true">*</span></label>
                 <div class="auth-input">
                     {{ icons.icon('user') }}
-                    <input type="email" id="email" name="email" value="{{ last_email }}" autocomplete="username" required>
+                    <input type="email" id="email" name="email" value="{{ last_email }}"
+                           placeholder="{{ 'registration.email_example'|trans }}"
+                           autocomplete="username" required>
                 </div>
             </div>
 
