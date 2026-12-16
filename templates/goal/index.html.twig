@@ -1,0 +1,71 @@
+{% extends 'base.html.twig' %}
+{% import 'components/_form.html.twig' as ui %}
+{% import 'goal/_card.html.twig' as cards %}
+
+{% block title %}{{ 'goal.page_title'|trans }}{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/workouts.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/measurements.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/goals.css') }}">
+{% endblock %}
+
+{% block main_attributes %} class="site-shell workout-main"{% endblock %}
+
+{% block body %}
+    {% set total = goals.active|length + goals.achieved|length %}
+    <div class="workout-container">
+        <header class="workout-page-header">
+            <div class="workout-page-header-copy">
+                <p class="workout-eyebrow">{{ 'measurement.eyebrow'|trans }}</p>
+                <h1>{{ 'goal.title'|trans }}</h1>
+                <p class="workout-lead">{{ 'goal.lead'|trans }}</p>
+            </div>
+            <a class="workout-btn workout-btn--primary" href="{{ path('app_goal_new') }}">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                     stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+                {{ 'goal.action.new'|trans }}
+            </a>
+        </header>
+
+        {% include 'measurement/_subnav.html.twig' with {active_tab: 'goals'} %}
+
+        {% for message in app.flashes('goal_success') %}
+            {{ ui.notice(message, 'success') }}
+        {% endfor %}
+
+        {% if total == 0 %}
+            <div class="workout-empty-state">
+                <strong>{{ 'goal.empty.title'|trans }}</strong>
+                <p>{{ 'goal.empty.text'|trans }}</p>
+                <a class="workout-btn workout-btn--primary" href="{{ path('app_goal_new') }}">{{ 'goal.action.new'|trans }}</a>
+            </div>
+        {% else %}
+            <section class="goal-section" aria-labelledby="goals-active-heading">
+                <h2 id="goals-active-heading">{{ 'goal.section.active'|trans({'%count%': goals.active|length}) }}</h2>
+                {% if goals.active is empty %}
+                    <p class="goal-section-empty">{{ 'goal.empty.active'|trans }}</p>
+                {% else %}
+                    <div class="goal-grid">
+                        {% for progress in goals.active %}
+                            {{ cards.card(progress) }}
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </section>
+
+            <section class="goal-section" aria-labelledby="goals-achieved-heading">
+                <h2 id="goals-achieved-heading">{{ 'goal.section.achieved'|trans({'%count%': goals.achieved|length}) }}</h2>
+                {% if goals.achieved is empty %}
+                    <p class="goal-section-empty">{{ 'goal.empty.achieved'|trans }}</p>
+                {% else %}
+                    <div class="goal-grid">
+                        {% for progress in goals.achieved %}
+                            {{ cards.card(progress) }}
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </section>
+        {% endif %}
+    </div>
+{% endblock %}

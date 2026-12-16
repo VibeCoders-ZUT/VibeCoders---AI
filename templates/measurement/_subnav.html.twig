@@ -15,4 +15,9 @@
    {% if active_tab == 'overview' %}aria-current="page"{% endif %}>
     Wizualizacja danych
 </a>
+<a class="measure-subnav-tab"
+   href="{{ path('app_goals') }}"
+   {% if active_tab == 'goals' %}aria-current="page"{% endif %}>
+    {{ 'goal.tab.title'|trans }}
+</a>
 </nav>

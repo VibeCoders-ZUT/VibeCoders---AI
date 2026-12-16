@@ -31,6 +31,9 @@
                     <h1>{{ category.name }}</h1>
                 </div>
                 <div class="category-header-actions">
+                    <a class="workout-btn workout-btn--sm" href="{{ path('app_goal_new', {category: category.id}) }}">
+                        {{ 'goal.action.set_goal'|trans }}
+                    </a>
                     <a class="workout-btn workout-btn--sm"
                        href="{{ path('app_category_observations', {id: category.id, rename: 1}) }}"
                        data-action="click->inline-editor#open">

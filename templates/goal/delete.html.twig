@@ -1,0 +1,28 @@
+{# Pokazuje listę celów w tle. Atrybut inert blokuje klikanie i klawisz Tab po tle, gdy okno jest otwarte. #}
+{% extends 'goal/index.html.twig' %}
+
+{% block layout_attributes %} inert{% endblock %}
+{# Wczytuje skrypt, który pozwala zamknąć okno klawiszem Escape. #}
+{% block javascripts %}
+    <script defer src="{{ asset('delete-dialog.js') }}"></script>
+{% endblock %}
+{# Wstawia wspólne okno potwierdzenia z tytułem, adresem powrotu i adresem, na który formularz wyśle żądanie usunięcia. #}
+{% block overlay %}
+    {% embed 'components/_delete_dialog.html.twig' with {
+        title: 'goal.delete.title',
+        cancel_url: cancel_url,
+        action_url: action_url,
+        csrf_id: csrf_id,
+        submit_label: 'goal.delete.submit',
+        form_error: delete_error
+    } %}
+        {# Opisuje, co zostanie usunięte, i że kategoria z obserwacjami zostaje. #}
+        {% block dialog_description %}
+            {{ 'goal.delete.description'|trans({
+                '%category%': goal.category.name,
+                '%target%': goal.targetValue|pl_number
+            }) }}
+            <strong>{{ 'goal.delete.irreversible'|trans }}</strong>
+        {% endblock %}
+    {% endembed %}
+{% endblock %}
