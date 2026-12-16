@@ -228,6 +228,10 @@
     background: #f9fdfb;
 }
 
+.overview-goal-banner--achieved .goal-progress span {
+    background: #176639;
+}
+
 .overview-goal-head {
     display: flex;
     flex-wrap: wrap;
