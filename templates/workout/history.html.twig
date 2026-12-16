@@ -6,6 +6,7 @@
 
 {% block stylesheets %}
     <link rel="stylesheet" href="{{ asset('styles/workouts.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/measurements.css') }}">
     <link rel="stylesheet" href="{{ asset('styles/workout-history.css') }}">
 {% endblock %}
 
@@ -30,16 +31,59 @@
             {{ ui.notice(message, 'success') }}
         {% endfor %}
 
+        <section class="workout-info-card" aria-labelledby="workout-filter-heading">
+            <h2 id="workout-filter-heading">{{ 'workout.history.filter.heading'|trans }}</h2>
+            {% if filter_error|default(null) %}
+                {{ ui.notice(filter_error) }}
+            {% endif %}
+            <form method="get" action="{{ path('app_workout_history') }}" class="workout-history-filters" data-turbo="false">
+                <div class="measure-field">
+                    <label class="measure-field-label" for="history-search">{{ 'workout.history.filter.search'|trans }}</label>
+                    <input type="search"
+                           id="history-search"
+                           name="q"
+                           value="{{ filter_search|default('') }}"
+                           placeholder="{{ 'workout.history.filter.search_placeholder'|trans }}">
+                </div>
+                <div class="measure-field">
+                    <label class="measure-field-label" for="history-from">{{ 'workout.history.filter.from'|trans }}</label>
+                    <input type="date" id="history-from" name="from" value="{{ filter_from|default('') }}">
+                </div>
+                <div class="measure-field">
+                    <label class="measure-field-label" for="history-to">{{ 'workout.history.filter.to'|trans }}</label>
+                    <input type="date" id="history-to" name="to" value="{{ filter_to|default('') }}">
+                </div>
+                <div class="workout-history-filter-actions">
+                    <button class="workout-btn workout-btn--primary" type="submit">
+                        {{ 'workout.history.filter.apply'|trans }}
+                    </button>
+                    {% if has_filters|default(false) %}
+                        <a class="workout-btn" href="{{ path('app_workout_history') }}">
+                            {{ 'workout.history.filter.clear'|trans }}
+                        </a>
+                    {% endif %}
+                </div>
+            </form>
+        </section>
+
         <section class="workout-info-card" aria-labelledby="workout-history-heading">
             <h2 id="workout-history-heading">{{ 'workout.history.list_heading'|trans({'%total%': history.total}) }}</h2>
 
             {% if history.items is empty %}
                 <div class="workout-empty-state">
-                    <strong>{{ 'workout.history.empty_title'|trans }}</strong>
-                    <p>{{ 'workout.history.empty_text'|trans }}</p>
-                    <a class="workout-btn workout-btn--primary" href="{{ path('app_workout_new') }}">
-                        {{ 'workout.history.add'|trans }}
-                    </a>
+                    {% if has_filters|default(false) %}
+                        <strong>{{ 'workout.history.empty_filtered_title'|trans }}</strong>
+                        <p>{{ 'workout.history.empty_filtered_text'|trans }}</p>
+                        <a class="workout-btn" href="{{ path('app_workout_history') }}">
+                            {{ 'workout.history.filter.clear'|trans }}
+                        </a>
+                    {% else %}
+                        <strong>{{ 'workout.history.empty_title'|trans }}</strong>
+                        <p>{{ 'workout.history.empty_text'|trans }}</p>
+                        <a class="workout-btn workout-btn--primary" href="{{ path('app_workout_new') }}">
+                            {{ 'workout.history.add'|trans }}
+                        </a>
+                    {% endif %}
                 </div>
             {% else %}
                 <div class="workout-history-table-wrap">
@@ -107,7 +151,7 @@
                         </tbody>
                     </table>
                 </div>
-                {{ pager.pagination('app_workout_history', history) }}
+                {{ pager.pagination('app_workout_history', history, filter_params|default({})) }}
             {% endif %}
         </section>
     </div>

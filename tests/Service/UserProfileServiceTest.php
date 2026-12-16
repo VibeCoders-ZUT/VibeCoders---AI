@@ -195,4 +195,19 @@ class UserProfileServiceTest extends TestCase
             $result->getEmail()
         );
     }
+
+    public function testMismatchedNewPasswordConfirmationIsRejected(): void
+    {
+        $this->expectException(
+            \App\Service\FormValidationException::class
+        );
+
+        $this->createService()->updateProfile(
+            $this->createUser(),
+            'user@example.com',
+            'Password123',
+            'NewPassword123',
+            'DifferentPassword123'
+        );
+    }
 }

@@ -105,6 +105,9 @@
                         {% if filter_from != '' or filter_to != '' %}
                             <a class="workout-link-btn" href="{{ path('app_measurements') }}">{{ 'measurement.filter.clear'|trans }}</a>
                         {% endif %}
+                        <a class="workout-btn workout-btn--sm" href="{{ path('app_statistics', {_fragment: 'body-statistics'}) }}">
+                            {{ 'measurement.action.charts'|trans }}
+                        </a>
                     </div>
                 </form>
             </div>

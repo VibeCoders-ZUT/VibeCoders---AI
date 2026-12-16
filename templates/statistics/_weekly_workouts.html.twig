@@ -2,12 +2,11 @@
          aria-labelledby="weekly-workouts-heading">
 
     <h2 id="weekly-workouts-heading">
-        Liczba treningów w tygodniu
+        {{ 'statistics.weekly.heading'|trans }}
     </h2>
 
     <p class="measure-card-subtitle">
-        Ostatnie 12 tygodni w analizowanym okresie.
-        Tydzień zaczyna się w poniedziałek.
+        {{ 'statistics.weekly.subtitle'|trans }}
     </p>
 
     {% set total = 0 %}
@@ -19,13 +18,13 @@
     {% if total == 0 %}
 
         <div class="workout-empty-state" role="status">
-            <p>Brak treningów w analizowanych tygodniach.</p>
+            <p>{{ 'statistics.weekly.empty'|trans }}</p>
         </div>
 
     {% else %}
 
         <p class="statistics-axis-label">
-            Liczba treningów
+            {{ 'statistics.weekly.col_count'|trans }}
         </p>
 
         <div class="statistics-weekly-chart">
@@ -38,21 +37,20 @@
 
         <p id="weekly-workouts-axis"
            class="statistics-axis-label statistics-axis-label--center">
-            Tydzień (od poniedziałku)
+            {{ 'statistics.weekly.col_week'|trans }}
         </p>
 
         <details class="statistics-weekly-table">
-            <summary>Pokaż dane w tabeli</summary>
+            <summary>{{ 'statistics.weekly.table_toggle'|trans }}</summary>
 
             <div class="statistics-table-wrap">
 
-                <table class="statistics-table
-                              statistics-table--compact">
+                <table class="statistics-table statistics-table--compact">
 
                     <thead>
                         <tr>
-                            <th scope="col">Początek tygodnia</th>
-                            <th scope="col">Liczba treningów</th>
+                            <th scope="col">{{ 'statistics.weekly.col_week'|trans }}</th>
+                            <th scope="col">{{ 'statistics.weekly.col_count'|trans }}</th>
                         </tr>
                     </thead>
 

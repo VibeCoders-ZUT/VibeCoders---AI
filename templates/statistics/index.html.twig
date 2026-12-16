@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Statystyki treningowe – Wykresix{% endblock %}
+{% block title %}{{ 'statistics.page_title'|trans }}{% endblock %}
 
 {% block stylesheets %}
     <link rel="stylesheet" href="{{ asset('styles/workouts.css') }}">
@@ -20,15 +20,26 @@
 {% block body %}
     <div class="workout-container statistics-container">
 
+        {% set report_params = {} %}
+        {% if filter_from %}
+            {% set report_params = report_params|merge({from: filter_from}) %}
+        {% endif %}
+        {% if filter_to %}
+            {% set report_params = report_params|merge({to: filter_to}) %}
+        {% endif %}
+        {% if selected_exercise %}
+            {% set report_params = report_params|merge({exercise: selected_exercise.id}) %}
+        {% endif %}
+
         <header class="workout-page-header">
             <div class="workout-page-header-copy">
-                <p class="workout-eyebrow">Statystyki</p>
-                <h1>Statystyki treningowe</h1>
-                <p class="workout-lead">
-                    Analizuj postęp siłowy i zmiany wyników
-                    w wybranym okresie.
-                </p>
+                <p class="workout-eyebrow">{{ 'statistics.eyebrow'|trans }}</p>
+                <h1>{{ 'statistics.title'|trans }}</h1>
+                <p class="workout-lead">{{ 'statistics.lead'|trans }}</p>
             </div>
+            <a class="workout-btn workout-btn--primary" href="{{ path('app_statistics_report', report_params) }}">
+                {{ 'statistics.generate_report'|trans }}
+            </a>
         </header>
 
         {% include 'statistics/_view_links.html.twig' %}
@@ -39,41 +50,41 @@
             <div class="statistics-metrics">
 
                 <section class="statistics-metric">
-                    <span>Treningi w okresie</span>
+                    <span>{{ 'statistics.metric.workouts'|trans }}</span>
                     <strong>{{ workout_count }}</strong>
-                    <small>Wszystkie zapisane treningi</small>
+                    <small>{{ 'statistics.metric.workouts_sub'|trans }}</small>
                 </section>
 
                 <section class="statistics-metric">
-                    <span>Najlepszy wynik</span>
+                    <span>{{ 'statistics.metric.best'|trans }}</span>
                     <strong>
                         {{ statistics.best_weight is defined and statistics.best_weight is not null
-                            ? statistics.best_weight|pl_number ~ ' kg'
+                            ? statistics.best_weight|pl_number ~ ' ' ~ unit_weight
                             : '—' }}
                     </strong>
-                    <small>Maksymalny ciężar w okresie</small>
+                    <small>{{ 'statistics.metric.best_sub'|trans }}</small>
                 </section>
 
                 <section class="statistics-metric">
-                    <span>Ostatni wynik</span>
+                    <span>{{ 'statistics.metric.latest'|trans }}</span>
                     <strong>
                         {{ statistics.latest_weight is defined and statistics.latest_weight is not null
-                            ? statistics.latest_weight|pl_number ~ ' kg'
+                            ? statistics.latest_weight|pl_number ~ ' ' ~ unit_weight
                             : '—' }}
                     </strong>
-                    <small>Ostatni trening z ćwiczeniem</small>
+                    <small>{{ 'statistics.metric.latest_sub'|trans }}</small>
                 </section>
 
                 <section class="statistics-metric">
-                    <span>Zmiana obciążenia w okresie</span>
+                    <span>{{ 'statistics.metric.progress'|trans }}</span>
                     <strong>
                         {% if statistics.total_progress is defined and statistics.total_progress is not null %}
-                            {{ statistics.total_progress > 0 ? '+' : '' }}{{ statistics.total_progress|pl_number }} kg
+                            {{ statistics.total_progress > 0 ? '+' : '' }}{{ statistics.total_progress|pl_number }} {{ unit_weight }}
                         {% else %}
                             —
                         {% endif %}
                     </strong>
-                    <small>Względem pierwszego wyniku</small>
+                    <small>{{ 'statistics.metric.progress_sub'|trans }}</small>
                 </section>
 
             </div>
@@ -82,13 +93,13 @@
 
                 {% include 'components/_time_series_chart.html.twig' with {
                     chart_id: 'workout-statistics-chart',
-                    title: 'Obciążenie w wybranym ćwiczeniu',
+                    title: 'statistics.load_chart',
                     description: selected_exercise.name,
                     chart: statistics.chart,
                     points: statistics.points,
-                    date_label: 'Data treningu',
-                    value_label: 'Obciążenie',
-                    unit: 'kg'
+                    date_label: 'statistics.chart.date_label',
+                    value_label: 'statistics.load',
+                    unit: unit_weight
                 } only %}
 
                 {% include 'statistics/_comparison.html.twig' %}

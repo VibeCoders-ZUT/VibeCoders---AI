@@ -1,16 +1,274 @@
-.dashboard-heading { margin-bottom: 24px; }
-.dashboard-heading p { overflow-wrap: anywhere; }
-.dashboard-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-block: 0 24px; }
-.dashboard-metrics dt { color: var(--muted); }
+.dashboard-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.dashboard-heading-copy {
+    display: grid;
+    gap: 4px;
+}
+
+.dashboard-lead {
+    margin: 2px 0 0;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
+.dashboard-section {
+    margin-bottom: 24px;
+}
+
+.dashboard-section > h2 {
+    margin: 0 0 12px;
+    font-size: 1.1875rem;
+    letter-spacing: -.02em;
+}
+
+.dashboard-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-block: 0;
+}
+
+.dashboard-metrics dt { color: var(--muted); font-size: .875rem; font-weight: 600; }
+
 .dashboard-metrics dd {
-    margin: 0;
+    margin: 4px 0 0;
     font-size: clamp(1.375rem, 3vw, 2rem);
     font-weight: 700;
     line-height: 1.15;
     overflow-wrap: anywhere;
 }
+
+.dashboard-metric-sub {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: .875rem;
+}
+
+.dashboard-metric-sub a {
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.dashboard-metric-sub a:hover { text-decoration: underline; }
+
+.dashboard-shortcut-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.dashboard-shortcut-card {
+    display: grid;
+    gap: 4px;
+    padding: 16px 18px;
+    border: 1px solid #e4e4e7;
+    border-radius: 16px;
+    background: #fff;
+    color: var(--ink);
+    text-decoration: none;
+    transition: background-color .15s ease, border-color .15s ease;
+}
+
+.dashboard-shortcut-card:hover {
+    background: #f8f8fa;
+    border-color: #d4d4d8;
+}
+
+.dashboard-shortcut-card strong {
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.dashboard-shortcut-card span {
+    color: var(--muted);
+    font-size: .875rem;
+}
+
+.dashboard-shortcut-card--primary {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: #fff;
+}
+
+.dashboard-shortcut-card--primary:hover {
+    background: #2c2c30;
+    border-color: #2c2c30;
+}
+
+.dashboard-shortcut-card--primary span { color: #d4d4d8; }
+
+.dashboard-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+    align-items: start;
+}
+
+.dashboard-card {
+    display: grid;
+    gap: 14px;
+}
+
+.dashboard-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.dashboard-card-head h2 {
+    margin: 0;
+    font-size: 1.1875rem;
+    letter-spacing: -.02em;
+}
+
+.dashboard-empty-text {
+    margin: 0;
+    color: var(--muted);
+}
+
+.dashboard-workout-list,
+.dashboard-goal-list {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dashboard-workout-link {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid #ececef;
+    border-radius: 14px;
+    background: #fafafa;
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.dashboard-workout-link:hover {
+    background: #f0f0f3;
+    border-color: #dcdce2;
+}
+
+.dashboard-workout-date {
+    display: grid;
+    justify-items: center;
+    padding: 6px;
+    border-radius: 10px;
+    background: #fff;
+    border: 1px solid #e6e6ea;
+    line-height: 1.2;
+}
+
+.dashboard-workout-date strong { font-size: .9375rem; }
+.dashboard-workout-date small { color: var(--muted); font-size: .75rem; text-transform: capitalize; }
+
+.dashboard-workout-info {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+}
+
+.dashboard-workout-info strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dashboard-workout-info small {
+    color: var(--muted);
+    font-size: .8125rem;
+}
+
+.dashboard-goal-item {
+    display: grid;
+    gap: 6px;
+    padding: 12px 14px;
+    border: 1px solid #ececef;
+    border-radius: 14px;
+    background: #fafafa;
+}
+
+.dashboard-goal-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.dashboard-goal-top span {
+    color: var(--muted);
+    font-size: .875rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.dashboard-goal-meta {
+    color: var(--muted);
+    font-size: .8125rem;
+}
+
+.dashboard-onboarding {
+    display: grid;
+    gap: 14px;
+    margin-bottom: 24px;
+}
+
+.dashboard-onboarding h2 {
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+.dashboard-onboarding-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.dashboard-step-card {
+    display: grid;
+    gap: 6px;
+    padding: 16px;
+    border: 1px solid #e4e4e7;
+    border-radius: 14px;
+    background: #fafafa;
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.dashboard-step-card:hover { background: #f0f0f3; }
+.dashboard-step-card p { margin: 0; color: var(--muted); font-size: .875rem; }
+
+.dashboard-more-heading {
+    color: var(--muted);
+    font-size: .9375rem;
+    font-weight: 600;
+}
+
+.dashboard-section .site-dashboard-actions { margin-top: 8px; }
+
 .site-action.dashboard-primary-action { background: var(--ink); color: #fff; }
 .site-action.dashboard-primary-action:hover { background: #363636; }
+
+@media (max-width: 860px) {
+    .dashboard-columns,
+    .dashboard-shortcut-grid,
+    .dashboard-onboarding-grid {
+        grid-template-columns: 1fr;
+    }
+}
 
 @media (max-width: 767px) {
     .dashboard-metrics { grid-template-columns: 1fr; }

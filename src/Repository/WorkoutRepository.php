@@ -38,14 +38,20 @@ class WorkoutRepository extends ServiceEntityRepository
             ->getOneOrNullResult();
     }
 
-    public function countByUser(User $user): int
-    {
-        return (int) $this->createQueryBuilder('w')
+    public function countByUser(
+        User $user,
+        ?string $search = null,
+        ?DateTimeImmutable $from = null,
+        ?DateTimeImmutable $to = null
+    ): int {
+        $query = $this->createQueryBuilder('w')
             ->select('COUNT(w.id)')
             ->andWhere('w.user = :user')
-            ->setParameter('user', $user)
-            ->getQuery()
-            ->getSingleScalarResult();
+            ->setParameter('user', $user);
+
+        $this->applyHistoryFilters($query, $search, $from, $to);
+
+        return (int) $query->getQuery()->getSingleScalarResult();
     }
 
     /**
@@ -83,7 +89,10 @@ class WorkoutRepository extends ServiceEntityRepository
         User $user,
         int $offset,
         int $limit,
-        ?DateTimeImmutable $through = null
+        ?DateTimeImmutable $through = null,
+        ?string $search = null,
+        ?DateTimeImmutable $from = null,
+        ?DateTimeImmutable $to = null
     ): array {
         $query = $this->createQueryBuilder('w')
             ->andWhere('w.user = :user')
@@ -97,7 +106,30 @@ class WorkoutRepository extends ServiceEntityRepository
             $query->andWhere('w.date <= :through')->setParameter('through', $through, Types::DATE_IMMUTABLE);
         }
 
+        $this->applyHistoryFilters($query, $search, $from, $to);
+
         return $query->getQuery()->getResult();
+    }
+
+    private function applyHistoryFilters(
+        \Doctrine\ORM\QueryBuilder $query,
+        ?string $search,
+        ?DateTimeImmutable $from,
+        ?DateTimeImmutable $to
+    ): void {
+        if ($search !== null && trim($search) !== '') {
+            $query
+                ->andWhere('LOWER(w.name) LIKE :search')
+                ->setParameter('search', '%' . mb_strtolower(trim($search)) . '%');
+        }
+
+        if ($from !== null) {
+            $query->andWhere('w.date >= :filter_from')->setParameter('filter_from', $from, Types::DATE_IMMUTABLE);
+        }
+
+        if ($to !== null) {
+            $query->andWhere('w.date <= :filter_to')->setParameter('filter_to', $to, Types::DATE_IMMUTABLE);
+        }
     }
 
     /**

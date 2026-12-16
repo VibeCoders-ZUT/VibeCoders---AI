@@ -1,10 +1,25 @@
-{% set filters = {from: filter_from, to: filter_to} %}
+{% set filters = {} %}
+{% if filter_from %}
+    {% set filters = filters|merge({from: filter_from}) %}
+{% endif %}
+{% if filter_to %}
+    {% set filters = filters|merge({to: filter_to}) %}
+{% endif %}
 {% if selected_exercise %}
     {% set filters = filters|merge({exercise: selected_exercise.id}) %}
 {% endif %}
-<nav class="site-dashboard-actions" aria-label="{{ 'navigation.statistics'|trans }}">
-    <a class="site-action" href="{{ path('app_statistics', filters) }}"
-       {% if not is_report %}aria-current="page"{% endif %}>{{ 'statistics.training'|trans }}</a>
-    <a class="site-action" href="{{ path('app_statistics_report', filters) }}"
-       {% if is_report %}aria-current="page"{% endif %}>{{ 'statistics.report'|trans }}</a>
+<nav class="measure-subnav statistics-subnav" aria-label="{{ 'navigation.statistics'|trans }}">
+    <a class="measure-subnav-tab"
+       href="{{ path('app_statistics', filters) }}"
+       {% if not is_report %}aria-current="page"{% endif %}>
+        {{ 'statistics.training'|trans }}
+    </a>
+    <a class="measure-subnav-tab"
+       href="{{ path('app_statistics_report', filters) }}"
+       {% if is_report %}aria-current="page"{% endif %}>
+        {{ 'statistics.report'|trans }}
+    </a>
+    <a class="measure-subnav-tab" href="{{ path('app_goals') }}">
+        {{ 'goal.tab.title'|trans }}
+    </a>
 </nav>

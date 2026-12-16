@@ -250,3 +250,36 @@
         grid-template-columns: 1fr;
     }
 }
+
+.statistics-presets-row {
+    grid-column: 1 / -1;
+}
+
+.statistics-report-meta {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: .875rem;
+    font-weight: 600;
+}
+
+@media print {
+    .site-header,
+    .site-footer,
+    .cookie-banner,
+    .statistics-no-print,
+    .statistics-print-btn,
+    .time-chart-actions {
+        display: none !important;
+    }
+
+    body {
+        background: #fff;
+    }
+
+    .workout-info-card,
+    .time-chart,
+    .body-statistics-chart {
+        break-inside: avoid;
+        box-shadow: none;
+    }
+}

@@ -3,21 +3,37 @@
 {% block title %}{{ 'dashboard.page_title'|trans }}{% endblock %}
 {% block main_attributes %} class="site-shell site-dashboard"{% endblock %}
 {% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/workouts.css') }}">
     <link rel="stylesheet" href="{{ asset('styles/statistics.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/goals.css') }}">
     <link rel="stylesheet" href="{{ asset('styles/dashboard.css') }}">
 {% endblock %}
 
+{% set is_fresh_account = latest_workout is null and latest_weight is null and active_goals is empty %}
+
 {% block body %}
     <header class="dashboard-heading">
-        <h1>{{ 'dashboard.menu'|trans }}</h1>
-        <p>{{ 'dashboard.signed_in_as'|trans({'%email%': app.user.userIdentifier}) }}</p>
-        {% if is_granted('ROLE_ADMIN') %}
-            <p>{{ 'dashboard.admin'|trans }}</p>
-        {% endif %}
+        <div class="dashboard-heading-copy">
+            <p class="workout-eyebrow">
+                {{ today|pl_weekday }}, {{ today|date('d.m.Y') }}
+            </p>
+            <h1>{{ 'dashboard.menu'|trans }}</h1>
+            <p class="dashboard-lead">
+                {{ 'dashboard.signed_in_as'|trans({'%email%': app.user.userIdentifier}) }}
+                {% if is_granted('ROLE_ADMIN') %}
+                    · <span class="goal-badge">{{ 'dashboard.admin'|trans }}</span>
+                {% endif %}
+            </p>
+        </div>
+        <a class="workout-btn workout-btn--primary" href="{{ path('app_workout_new') }}">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                 stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+            {{ 'workout.new.title'|trans }}
+        </a>
     </header>
 
-    <section aria-labelledby="dashboard-summary">
-        <h2 id="dashboard-summary">{{ 'dashboard.summary'|trans }}</h2>
+    <section class="dashboard-section" aria-labelledby="dashboard-summary">
+        <h2 class="sr-only" id="dashboard-summary">{{ 'dashboard.summary'|trans }}</h2>
         <dl class="statistics-metrics dashboard-metrics">
             <div class="statistics-metric">
                 <dt>{{ 'dashboard.last_workout'|trans }}</dt>
@@ -28,10 +44,16 @@
                         {{ 'dashboard.no_workout'|trans }}
                     {% endif %}
                 </dd>
+                {% if latest_workout %}
+                    <p class="dashboard-metric-sub">
+                        <a href="{{ path('app_workout_show', {id: latest_workout.id}) }}">{{ latest_workout.name }}</a>
+                    </p>
+                {% endif %}
             </div>
             <div class="statistics-metric">
                 <dt>{{ 'dashboard.monthly_workouts'|trans }}</dt>
                 <dd id="dashboard-monthly-workouts">{{ monthly_workout_count }}</dd>
+                <p class="dashboard-metric-sub">{{ today|date('m.Y') }}</p>
             </div>
             <div class="statistics-metric">
                 <dt>{{ 'dashboard.last_weight'|trans }}</dt>
@@ -42,28 +64,148 @@
                         {{ 'dashboard.no_weight'|trans }}
                     {% endif %}
                 </dd>
+                {% if latest_weight %}
+                    <p class="dashboard-metric-sub">{{ latest_weight.date|date('d.m.Y') }}</p>
+                {% endif %}
             </div>
         </dl>
     </section>
 
-    <section aria-labelledby="dashboard-shortcuts">
+    <section class="dashboard-section" aria-labelledby="dashboard-shortcuts">
         <h2 id="dashboard-shortcuts">{{ 'dashboard.shortcuts'|trans }}</h2>
-        <div class="site-dashboard-actions">
-            <a class="site-action dashboard-primary-action" href="{{ path('app_workout_new') }}">{{ 'workout.new.title'|trans }}</a>
-            <a class="site-action" href="{{ path('app_measurements', {_fragment: 'measurement-form'}) }}">{{ 'measurement.new.heading'|trans }}</a>
-            <a class="site-action" href="{{ path('app_statistics') }}">{{ 'dashboard.open_statistics'|trans }}</a>
+        <div class="dashboard-shortcut-grid">
+            <a class="dashboard-shortcut-card dashboard-shortcut-card--primary" href="{{ path('app_workout_new') }}">
+                <strong>{{ 'workout.new.title'|trans }}</strong>
+                <span>{{ 'dashboard.shortcut.workout_desc'|trans }}</span>
+            </a>
+            <a class="dashboard-shortcut-card" href="{{ path('app_measurements', {_fragment: 'measurement-form'}) }}">
+                <strong>{{ 'measurement.new.heading'|trans }}</strong>
+                <span>{{ 'dashboard.shortcut.measurement_desc'|trans }}</span>
+            </a>
+            <a class="dashboard-shortcut-card" href="{{ path('app_statistics') }}">
+                <strong>{{ 'dashboard.open_statistics'|trans }}</strong>
+                <span>{{ 'dashboard.shortcut.statistics_desc'|trans }}</span>
+            </a>
         </div>
     </section>
 
-    <div class="site-dashboard-actions">
-        <a class="site-action" href="{{ path('app_workout_history') }}">{{ 'workout.history.title'|trans }}</a>
-        <a class="site-action" href="{{ path('app_categories') }}">{{ 'category.title'|trans }}</a>
-        <a class="site-action" href="{{ path('app_goals') }}">{{ 'goal.title'|trans }}</a>
-        <a class="site-action" href="{{ path('app_profile_edit') }}">{{ 'dashboard.edit_profile'|trans }}</a>
-        <a class="site-action" href="{{ path('app_exercises') }}">{{ 'exercise.catalog'|trans }}</a>
-        <form method="post" action="{{ path('app_logout') }}">
-            <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
-            <button type="submit" class="site-action">{{ 'dashboard.logout'|trans }}</button>
-        </form>
-    </div>
+    {% if is_fresh_account %}
+        <section class="workout-info-card dashboard-onboarding" aria-labelledby="dashboard-onboarding-heading">
+            <h2 id="dashboard-onboarding-heading">{{ 'dashboard.onboarding.title'|trans }}</h2>
+            <p class="measure-card-subtitle">{{ 'dashboard.onboarding.lead'|trans }}</p>
+            <div class="dashboard-onboarding-grid">
+                <a class="dashboard-step-card" href="{{ path('app_workout_new') }}">
+                    <strong>{{ 'dashboard.onboarding.step1_title'|trans }}</strong>
+                    <p>{{ 'dashboard.onboarding.step1_text'|trans }}</p>
+                </a>
+                <a class="dashboard-step-card" href="{{ path('app_measurements', {_fragment: 'measurement-form'}) }}">
+                    <strong>{{ 'dashboard.onboarding.step2_title'|trans }}</strong>
+                    <p>{{ 'dashboard.onboarding.step2_text'|trans }}</p>
+                </a>
+                <a class="dashboard-step-card" href="{{ path('app_categories') }}">
+                    <strong>{{ 'dashboard.onboarding.step3_title'|trans }}</strong>
+                    <p>{{ 'dashboard.onboarding.step3_text'|trans }}</p>
+                </a>
+            </div>
+        </section>
+    {% else %}
+        <div class="dashboard-columns">
+            <section class="workout-info-card dashboard-card" aria-labelledby="dashboard-recent-heading">
+                <div class="dashboard-card-head">
+                    <h2 id="dashboard-recent-heading">{{ 'dashboard.recent_workouts'|trans }}</h2>
+                    <a class="workout-btn workout-btn--sm" href="{{ path('app_workout_history') }}">
+                        {{ 'dashboard.all_workouts'|trans }}
+                    </a>
+                </div>
+
+                {% if recent_workouts is empty %}
+                    <p class="dashboard-empty-text">{{ 'dashboard.recent_workouts_empty'|trans }}</p>
+                {% else %}
+                    <ul class="dashboard-workout-list">
+                        {% for item in recent_workouts %}
+                            {% set workout = item.workout %}
+                            <li class="dashboard-workout-row">
+                                <a class="dashboard-workout-link" href="{{ path('app_workout_show', {id: workout.id}) }}">
+                                    <span class="dashboard-workout-date">
+                                        <strong>{{ workout.date|date('d.m') }}</strong>
+                                        <small>{{ workout.date|pl_weekday }}</small>
+                                    </span>
+                                    <span class="dashboard-workout-info">
+                                        <strong>{{ workout.name }}</strong>
+                                        <small>
+                                            {{ item.exercise_count }} ćw. · {{ item.set_count }} serii · {{ item.volume|pl_number }} {{ unit_weight }}
+                                        </small>
+                                    </span>
+                                </a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </section>
+
+            <section class="workout-info-card dashboard-card" aria-labelledby="dashboard-goals-heading">
+                <div class="dashboard-card-head">
+                    <h2 id="dashboard-goals-heading">{{ 'dashboard.active_goals'|trans }}</h2>
+                    <a class="workout-btn workout-btn--sm" href="{{ path('app_goals') }}">
+                        {{ 'dashboard.all_goals'|trans }}
+                    </a>
+                </div>
+
+                {% if active_goals is empty %}
+                    <p class="dashboard-empty-text">{{ 'dashboard.active_goals_empty'|trans }}</p>
+                    <div>
+                        <a class="workout-btn workout-btn--sm" href="{{ path('app_goal_new') }}">
+                            {{ 'goal.action.new'|trans }}
+                        </a>
+                    </div>
+                {% else %}
+                    <ul class="dashboard-goal-list">
+                        {% for progress in active_goals %}
+                            {% set goal = progress.goal %}
+                            <li class="dashboard-goal-item">
+                                <div class="dashboard-goal-top">
+                                    <strong>{{ goal.category.name }}</strong>
+                                    <span>
+                                        {% if progress.hasData and progress.current is not null %}
+                                            {{ progress.current|pl_number }} / {{ progress.target|pl_number }}
+                                        {% else %}
+                                            {{ 'goal.card.target'|trans({'%value%': progress.target|pl_number}) }}
+                                        {% endif %}
+                                    </span>
+                                </div>
+                                {% if progress.hasData and progress.percent is not null %}
+                                    <div class="goal-progress"
+                                         role="progressbar"
+                                         aria-valuenow="{{ progress.percent }}"
+                                         aria-valuemin="0"
+                                         aria-valuemax="100"
+                                         aria-label="{{ 'goal.card.aria_progress'|trans({'%category%': goal.category.name}) }}">
+                                        <div class="goal-progress-bar" style="width: {{ progress.percent }}%"></div>
+                                    </div>
+                                {% endif %}
+                                <small class="dashboard-goal-meta">
+                                    {{ 'overview.goal.deadline'|trans({'%date%': goal.deadline|date('d.m.Y')}) }}
+                                    {% if progress.percent is not null %}
+                                        · {{ progress.percent }}%
+                                    {% endif %}
+                                </small>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </section>
+        </div>
+    {% endif %}
+
+    <section class="dashboard-section" aria-labelledby="dashboard-more-links">
+        <h2 class="dashboard-more-heading" id="dashboard-more-links">{{ 'dashboard.more_links'|trans }}</h2>
+        <div class="site-dashboard-actions">
+            <a class="site-action" href="{{ path('app_workout_history') }}">{{ 'workout.history.title'|trans }}</a>
+            <a class="site-action" href="{{ path('app_categories') }}">{{ 'category.title'|trans }}</a>
+            <a class="site-action" href="{{ path('app_observation_overview') }}">{{ 'overview.tab.title'|trans }}</a>
+            <a class="site-action" href="{{ path('app_goals') }}">{{ 'goal.title'|trans }}</a>
+            <a class="site-action" href="{{ path('app_exercises') }}">{{ 'exercise.catalog'|trans }}</a>
+            <a class="site-action" href="{{ path('app_profile_edit') }}">{{ 'dashboard.edit_profile'|trans }}</a>
+        </div>
+    </section>
 {% endblock %}

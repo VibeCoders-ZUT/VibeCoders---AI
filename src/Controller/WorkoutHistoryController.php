@@ -6,8 +6,10 @@ use App\Entity\User;
 use App\Entity\Workout;
 use App\Repository\WorkoutRepository;
 use App\Security\Voter\OwnerVoter;
+use App\Service\DateRangeService;
 use App\Service\WorkoutHistoryService;
 use App\Service\WorkoutService;
+use InvalidArgumentException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,10 +22,51 @@ class WorkoutHistoryController extends AbstractController
     public function index(
         #[CurrentUser] User $user,
         Request $request,
-        WorkoutHistoryService $historyService
+        WorkoutHistoryService $historyService,
+        DateRangeService $dateRangeService
     ): Response {
+        $search = trim($request->query->getString('q'));
+        $from = $request->query->getString('from');
+        $to = $request->query->getString('to');
+        $filterError = null;
+        $range = ['from' => null, 'to' => null];
+
+        try {
+            $range = $dateRangeService->parse($from, $to);
+        } catch (InvalidArgumentException $exception) {
+            $filterError = $exception->getMessage();
+        }
+
+        $filterParams = array_filter([
+            'q' => $search,
+            'from' => $from,
+            'to' => $to,
+        ], static fn (string $value): bool => $value !== '');
+
         return $this->render('workout/history.html.twig', [
-            'history' => $historyService->getPage($user, $this->requestedPage($request)),
+            'history' => $filterError === null
+                ? $historyService->getPage(
+                    $user,
+                    $this->requestedPage($request),
+                    $search !== '' ? $search : null,
+                    $range['from'],
+                    $range['to']
+                )
+                : [
+                    'items' => [],
+                    'page' => 1,
+                    'pages' => 1,
+                    'total' => 0,
+                    'per_page' => WorkoutHistoryService::PER_PAGE,
+                    'first' => 0,
+                    'last' => 0,
+                ],
+            'filter_search' => $search,
+            'filter_from' => $from,
+            'filter_to' => $to,
+            'filter_error' => $filterError,
+            'filter_params' => $filterParams,
+            'has_filters' => $filterParams !== [],
         ]);
     }
 

@@ -2,12 +2,11 @@
          aria-labelledby="statistics-comparison-heading">
 
     <h2 id="statistics-comparison-heading">
-        Porównanie wyników z różnych treningów
+        {{ 'statistics.comparison.heading'|trans }}
     </h2>
 
     <p class="measure-card-subtitle">
-        Zaznacz dwa treningi, aby porównać wyniki
-        wybranego ćwiczenia.
+        {{ 'statistics.comparison.subtitle'|trans }}
     </p>
 
     {% if comparison_error %}
@@ -19,7 +18,7 @@
     {% if statistics.workouts is empty %}
 
         <div class="workout-empty-state" role="status">
-            <p>Brak treningów zawierających wybrane ćwiczenie.</p>
+            <p>{{ 'statistics.comparison.empty'|trans }}</p>
         </div>
 
     {% else %}
@@ -45,14 +44,14 @@
                 <table class="statistics-table">
                     <thead>
                         <tr>
-                            <th scope="col">Porównaj</th>
-                            <th scope="col">Data</th>
-                            <th scope="col">Trening</th>
-                            <th scope="col">Najlepsza seria</th>
-                            <th scope="col">Maks. (kg)</th>
-                            <th scope="col">Objętość (kg)</th>
-                            <th scope="col">Serie</th>
-                            <th scope="col">Zmiana maks.</th>
+                            <th scope="col">{{ 'statistics.comparison.col_compare'|trans }}</th>
+                            <th scope="col">{{ 'statistics.comparison.col_date'|trans }}</th>
+                            <th scope="col">{{ 'statistics.comparison.col_workout'|trans }}</th>
+                            <th scope="col">{{ 'statistics.comparison.col_best_set'|trans }}</th>
+                            <th scope="col">{{ 'statistics.comparison.col_max'|trans({'%unit%': unit_weight}) }}</th>
+                            <th scope="col">{{ 'statistics.comparison.col_volume'|trans({'%unit%': unit_weight}) }}</th>
+                            <th scope="col">{{ 'statistics.comparison.col_sets'|trans }}</th>
+                            <th scope="col">{{ 'statistics.comparison.col_change'|trans }}</th>
                         </tr>
                     </thead>
 
@@ -64,7 +63,7 @@
                                         <input type="checkbox"
                                            name="compare[]"
                                            value="{{ workout.workout_id }}"
-                                           aria-label="Porównaj {{ workout.workout_name }} z {{ workout.date|date('d.m.Y') }}"
+                                           aria-label="{{ 'statistics.comparison.col_compare'|trans }} {{ workout.workout_name }} ({{ workout.date|date('d.m.Y') }})"
                                            {% if workout.workout_id in selected_ids %}
                                                checked
                                            {% endif %}>
@@ -84,7 +83,7 @@
                                 </td>
 
                                 <td>
-                                    {{ workout.best_set_repetitions }} × {{ workout.maximum_weight|pl_number }} kg
+                                    {{ workout.best_set_repetitions }} × {{ workout.maximum_weight|pl_number }} {{ unit_weight }}
                                 </td>
 
                                 <td>
@@ -103,7 +102,7 @@
                                     {% if workout.difference is null %}
                                         —
                                     {% else %}
-                                        {{ workout.difference > 0 ? '+' : '' }}{{ workout.difference|pl_number }} kg
+                                        {{ workout.difference > 0 ? '+' : '' }}{{ workout.difference|pl_number }} {{ unit_weight }}
                                     {% endif %}
                                 </td>
                             </tr>
@@ -114,7 +113,7 @@
 
             <button type="submit"
                     class="workout-btn workout-btn--primary">
-                Porównaj treningi
+                {{ 'statistics.comparison.submit'|trans }}
             </button>
         </form>
 
@@ -128,22 +127,22 @@
                 {% for item in comparison %}
                     <section class="statistics-comparison-card">
                         <h3>
-                            Trening {{ loop.first ? 'A' : 'B' }}
+                            {{ (loop.first ? 'statistics.comparison.workout_a' : 'statistics.comparison.workout_b')|trans }}
                             · {{ item.date|date('d.m.Y') }}
                         </h3>
 
                         <div>
-                            <span>Maks. ciężar</span>
-                            <strong>{{ item.maximum_weight|pl_number }} kg</strong>
+                            <span>{{ 'statistics.comparison.max_weight'|trans }}</span>
+                            <strong>{{ item.maximum_weight|pl_number }} {{ unit_weight }}</strong>
                         </div>
 
                         <div>
-                            <span>Objętość</span>
-                            <strong>{{ item.volume|pl_number }} kg</strong>
+                            <span>{{ 'statistics.comparison.volume'|trans }}</span>
+                            <strong>{{ item.volume|pl_number }} {{ unit_weight }}</strong>
                         </div>
 
                         <div>
-                            <span>Serie</span>
+                            <span>{{ 'statistics.comparison.col_sets'|trans }}</span>
                             <strong>{{ item.set_count }}</strong>
                         </div>
                     </section>
@@ -152,21 +151,21 @@
                 <section class="statistics-comparison-card
                                 statistics-comparison-card--difference">
 
-                    <h3>Różnica A − B</h3>
+                    <h3>{{ 'statistics.comparison.diff'|trans }}</h3>
 
                     {% set differences = [
                         {
-                            label: 'Maks. ciężar',
+                            label: 'statistics.comparison.max_weight'|trans,
                             value: (a.maximum_weight - b.maximum_weight)|round(2),
-                            unit: 'kg'
+                            unit: unit_weight
                         },
                         {
-                            label: 'Objętość',
+                            label: 'statistics.comparison.volume'|trans,
                             value: (a.volume - b.volume)|round(2),
-                            unit: 'kg'
+                            unit: unit_weight
                         },
                         {
-                            label: 'Serie',
+                            label: 'statistics.comparison.col_sets'|trans,
                             value: a.set_count - b.set_count,
                             unit: ''
                         }

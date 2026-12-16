@@ -5,6 +5,7 @@ namespace App\Service;
 use App\Entity\User;
 use App\Entity\Workout;
 use App\Repository\WorkoutRepository;
+use DateTimeImmutable;
 
 class WorkoutHistoryService
 {
@@ -29,14 +30,27 @@ class WorkoutHistoryService
      *     last: int
      * }
      */
-    public function getPage(User $user, int $requestedPage): array
-    {
-        $total = $this->workoutRepository->countByUser($user);
+    public function getPage(
+        User $user,
+        int $requestedPage,
+        ?string $search = null,
+        ?DateTimeImmutable $from = null,
+        ?DateTimeImmutable $to = null
+    ): array {
+        $total = $this->workoutRepository->countByUser($user, $search, $from, $to);
         $pages = max(1, (int) ceil($total / self::PER_PAGE));
         $page = min(max(1, $requestedPage), $pages);
         $offset = ($page - 1) * self::PER_PAGE;
 
-        $workouts = $this->workoutRepository->findPageByUser($user, $offset, self::PER_PAGE);
+        $workouts = $this->workoutRepository->findPageByUser(
+            $user,
+            $offset,
+            self::PER_PAGE,
+            null,
+            $search,
+            $from,
+            $to
+        );
 
         $ids = [];
         foreach ($workouts as $workout) {

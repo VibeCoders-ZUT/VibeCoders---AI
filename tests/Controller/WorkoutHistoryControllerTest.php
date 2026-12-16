@@ -223,4 +223,29 @@ class WorkoutHistoryControllerTest extends WebTestCase
         self::assertSelectorExists('a.ui-pagination-link[href="/dashboard/workouts?page=10"]');
         self::assertSelectorNotExists('a.ui-pagination-link[href="/dashboard/workouts?page=7"]');
     }
+
+    public function testFiltersHistoryByNameAndDateRange(): void
+    {
+        $client = static::createClient();
+        $em = $this->resetDatabase($client);
+        $user = $this->createUser($em, 'filter-history@example.com');
+        $this->createWorkout($em, $user, 'Push A', '2026-11-10');
+        $this->createWorkout($em, $user, 'Pull A', '2026-12-05');
+        $this->createWorkout($em, $user, 'Push B', '2026-12-12');
+        $em->flush();
+        $client->loginUser($user);
+
+        $crawler = $client->request('GET', '/dashboard/workouts?q=push');
+        self::assertResponseIsSuccessful();
+        self::assertCount(2, $crawler->filter('.workout-history-table tbody tr'));
+
+        $crawler = $client->request('GET', '/dashboard/workouts?from=2026-12-01&to=2026-12-31');
+        self::assertResponseIsSuccessful();
+        self::assertCount(2, $crawler->filter('.workout-history-table tbody tr'));
+
+        $crawler = $client->request('GET', '/dashboard/workouts?q=push&from=2026-12-01&to=2026-12-31');
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('.workout-history-table tbody tr'));
+        self::assertStringContainsString('Push B', $crawler->filter('.workout-history-table tbody tr')->text());
+    }
 }

@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Wizualizacja danych – Wykresix{% endblock %}
+{% block title %}{{ 'overview.page_title'|trans }}{% endblock %}
 
 {% block stylesheets %}
     <link rel="stylesheet" href="{{ asset('styles/workouts.css') }}">
@@ -18,11 +18,11 @@
 {% block main_attributes %} class="site-shell workout-main"{% endblock %}
 
 {% set source_tabs = [
-    {key: 'measurement', label: 'Pomiary ciała'},
-    {key: 'exercise', label: 'Ćwiczenia'},
-    {key: 'muscle_group', label: 'Partie mięśniowe'},
-    {key: 'category', label: 'Kategorie'},
-    {key: 'goal', label: 'Cele treningowe'}
+    {key: 'measurement', label: 'overview.source.measurement'|trans},
+    {key: 'exercise', label: 'overview.source.exercise'|trans},
+    {key: 'muscle_group', label: 'overview.source.muscle_group'|trans},
+    {key: 'category', label: 'overview.source.category'|trans},
+    {key: 'goal', label: 'overview.source.goal'|trans}
 ] %}
 
 {% set current_selection_query = {source: source} %}
@@ -43,11 +43,9 @@
 
         <header class="workout-page-header">
             <div class="workout-page-header-copy">
-                <p class="workout-eyebrow">Analiza danych</p>
-                <h1>Wizualizacja danych</h1>
-                <p class="workout-lead">
-                    Wybierz źródło danych i zakres czasu, aby prześledzić trendy pomiarów, ćwiczeń oraz celów.
-                </p>
+                <p class="workout-eyebrow">{{ 'overview.eyebrow'|trans }}</p>
+                <h1>{{ 'overview.title'|trans }}</h1>
+                <p class="workout-lead">{{ 'overview.lead'|trans }}</p>
             </div>
         </header>
 
@@ -55,8 +53,8 @@
             active_tab: 'overview'
         } %}
 
-        <section class="workout-info-card overview-controls-card" aria-label="Filtry wizualizacji danych">
-            <div class="overview-source-bar" role="navigation" aria-label="Źródło danych">
+        <section class="workout-info-card overview-controls-card" aria-label="{{ 'overview.filters_aria'|trans }}">
+            <div class="overview-source-bar" role="navigation" aria-label="{{ 'overview.source_aria'|trans }}">
                 {% for tab in source_tabs %}
                     <a class="overview-source-pill{% if source == tab.key %} is-active{% endif %}"
                        href="{{ path('app_observation_overview', {source: tab.key}|merge(date_query)) }}"
@@ -83,7 +81,7 @@
                     <div class="overview-filter-row">
                         <div class="measure-field overview-primary-field">
                             {% if source == 'measurement' %}
-                                <label class="measure-field-label" for="measurement">Rodzaj pomiaru</label>
+                                <label class="measure-field-label" for="measurement">{{ 'overview.field.measurement'|trans }}</label>
                                 <select id="measurement"
                                         name="measurement"
                                         data-action="change->observation-overview#submit">
@@ -95,11 +93,11 @@
                                     {% endfor %}
                                 </select>
                             {% elseif source == 'exercise' %}
-                                <label class="measure-field-label" for="exercise">Ćwiczenie</label>
+                                <label class="measure-field-label" for="exercise">{{ 'overview.field.exercise'|trans }}</label>
                                 <select id="exercise"
                                         name="exercise"
                                         data-action="change->observation-overview#submit">
-                                    <option value="0">Wszystkie ćwiczenia z historią</option>
+                                    <option value="0">{{ 'overview.field.all_exercises'|trans }}</option>
                                     {% for exercise in exercises %}
                                         <option value="{{ exercise.id }}"
                                             {{ selected_exercise == exercise.id ? 'selected' }}>
@@ -108,7 +106,7 @@
                                     {% endfor %}
                                 </select>
                             {% elseif source == 'muscle_group' %}
-                                <label class="measure-field-label" for="muscle-group">Partia mięśniowa</label>
+                                <label class="measure-field-label" for="muscle-group">{{ 'overview.field.muscle_group'|trans }}</label>
                                 <select id="muscle-group"
                                         name="muscle_group"
                                         data-action="change->observation-overview#submit">
@@ -120,7 +118,7 @@
                                     {% endfor %}
                                 </select>
                             {% elseif source == 'category' %}
-                                <label class="measure-field-label" for="category">Kategoria</label>
+                                <label class="measure-field-label" for="category">{{ 'overview.field.category'|trans }}</label>
                                 <select id="category"
                                         name="category"
                                         data-action="change->observation-overview#submit">
@@ -132,14 +130,14 @@
                                     {% endfor %}
                                 </select>
                             {% elseif source == 'goal' %}
-                                <label class="measure-field-label" for="goal">Cel treningowy</label>
+                                <label class="measure-field-label" for="goal">{{ 'overview.field.goal'|trans }}</label>
                                 <select id="goal"
                                         name="goal"
                                         data-action="change->observation-overview#submit">
                                     {% for goal in goals %}
                                         <option value="{{ goal.id }}"
                                             {{ selected_goal == goal.id ? 'selected' }}>
-                                            {{ goal.category.name }} – cel {{ goal.targetValue|pl_number }}
+                                            {{ goal.category.name }} – {{ 'goal.card.target'|trans({'%value%': goal.targetValue|pl_number}) }}
                                         </option>
                                     {% endfor %}
                                 </select>
@@ -147,7 +145,7 @@
                         </div>
 
                         <div class="measure-field">
-                            <label class="measure-field-label" for="filter-from">Data od</label>
+                            <label class="measure-field-label" for="filter-from">{{ 'overview.field.from'|trans }}</label>
                             <input type="date"
                                    id="filter-from"
                                    name="from"
@@ -155,7 +153,7 @@
                         </div>
 
                         <div class="measure-field">
-                            <label class="measure-field-label" for="filter-to">Data do</label>
+                            <label class="measure-field-label" for="filter-to">{{ 'overview.field.to'|trans }}</label>
                             <input type="date"
                                    id="filter-to"
                                    name="to"
@@ -164,13 +162,13 @@
 
                         <div class="overview-filter-submit">
                             <button class="workout-btn workout-btn--primary" type="submit">
-                                Zastosuj
+                                {{ 'overview.action.apply'|trans }}
                             </button>
                         </div>
                     </div>
 
                     <div class="overview-presets-row">
-                        <span class="overview-presets-label">Szybki zakres:</span>
+                        <span class="overview-presets-label">{{ 'overview.presets_label'|trans }}</span>
                         <div class="overview-presets-list">
                             {% for key, preset in date_presets %}
                                 {% set preset_query = current_selection_query %}
@@ -196,39 +194,39 @@
             {% if empty_state == 'category' %}
                 <section class="workout-info-card">
                     <div class="workout-empty-state" role="status">
-                        <h2>Brak własnych kategorii</h2>
-                        <p>Utwórz pierwszą kategorię i dodaj obserwacje, aby zobaczyć je na wykresie.</p>
+                        <h2>{{ 'overview.empty.category_title'|trans }}</h2>
+                        <p>{{ 'overview.empty.category_text'|trans }}</p>
                         <a class="workout-btn workout-btn--primary" href="{{ path('app_categories') }}">
-                            Przejdź do kategorii
+                            {{ 'overview.empty.category_cta'|trans }}
                         </a>
                     </div>
                 </section>
             {% elseif empty_state == 'goal' %}
                 <section class="workout-info-card">
                     <div class="workout-empty-state" role="status">
-                        <h2>Brak celów treningowych</h2>
-                        <p>Dodaj cel powiązany z wybraną kategorią, aby śledzić drogę do wartości docelowej na wykresie.</p>
+                        <h2>{{ 'overview.empty.goal_title'|trans }}</h2>
+                        <p>{{ 'overview.empty.goal_text'|trans }}</p>
                         <a class="workout-btn workout-btn--primary" href="{{ path('app_goal_new') }}">
-                            Utwórz cel treningowy
+                            {{ 'overview.empty.goal_cta'|trans }}
                         </a>
                     </div>
                 </section>
             {% elseif empty_state == 'muscle_group' %}
                 <section class="workout-info-card">
                     <div class="workout-empty-state" role="status">
-                        <h2>Brak partii mięśniowych</h2>
-                        <p>Dodaj ćwiczenia z przypisaną partią mięśniową, aby analizować wyniki według grup mięśni.</p>
+                        <h2>{{ 'overview.empty.muscle_title'|trans }}</h2>
+                        <p>{{ 'overview.empty.muscle_text'|trans }}</p>
                     </div>
                 </section>
             {% elseif series is empty %}
                 <section class="workout-info-card">
                     <div class="workout-empty-state" role="status">
-                        <h2>Brak danych</h2>
-                        <p>Nie znaleziono wyników dla wybranych filtrów i zakresu dat.</p>
+                        <h2>{{ 'overview.empty.data_title'|trans }}</h2>
+                        <p>{{ 'overview.empty.data_text'|trans }}</p>
                         {% if filter_from or filter_to %}
                             <a class="workout-btn"
                                href="{{ path('app_observation_overview', current_selection_query) }}">
-                                Pokaż cały okres
+                                {{ 'overview.action.show_all_period'|trans }}
                             </a>
                         {% endif %}
                     </div>
@@ -240,7 +238,7 @@
                             {% set progress = item.goal_progress %}
                             {% set goal = progress.goal %}
                             <section class="overview-goal-banner{% if progress.achieved %} overview-goal-banner--achieved{% endif %}"
-                                     aria-label="Podsumowanie celu treningowego">
+                                     aria-label="{{ 'overview.goal.summary_aria'|trans }}">
                                 <div class="overview-goal-head">
                                     <div class="overview-goal-copy">
                                         <div class="overview-goal-title-row">
@@ -255,23 +253,23 @@
                                                 </span>
                                             {% else %}
                                                 <span class="goal-badge">
-                                                    Termin: {{ goal.deadline|date('d.m.Y') }}
+                                                    {{ 'overview.goal.deadline'|trans({'%date%': goal.deadline|date('d.m.Y')}) }}
                                                 </span>
                                             {% endif %}
                                         </div>
                                         <p class="overview-goal-meta">
                                             <span>
-                                                <strong>Wartość docelowa:</strong> {{ progress.target|pl_number }}
+                                                <strong>{{ 'overview.goal.target_label'|trans }}</strong> {{ progress.target|pl_number }}
                                             </span>
                                             {% if progress.hasData and progress.current is not null %}
                                                 <span aria-hidden="true">·</span>
                                                 <span>
-                                                    <strong>Ostatni wynik:</strong> {{ progress.current|pl_number }}
+                                                    <strong>{{ 'overview.goal.latest_label'|trans }}</strong> {{ progress.current|pl_number }}
                                                 </span>
                                             {% endif %}
                                             {% if not progress.achieved and progress.remaining is not null and progress.remaining > 0 %}
                                                 <span aria-hidden="true">·</span>
-                                                <span>Do celu: {{ progress.remaining|pl_number }}</span>
+                                                <span>{{ 'overview.goal.remaining'|trans({'%value%': progress.remaining|pl_number}) }}</span>
                                             {% endif %}
                                         </p>
                                     </div>
@@ -279,11 +277,11 @@
                                     <div class="overview-goal-actions">
                                         <a class="workout-btn workout-btn--sm"
                                            href="{{ path('app_category_observations', {id: goal.category.id}) }}">
-                                            Dodaj obserwację
+                                            {{ 'goal.card.add_observation'|trans }}
                                         </a>
                                         <a class="workout-btn workout-btn--sm"
                                            href="{{ path('app_goal_edit', {id: goal.id}) }}">
-                                            Edytuj cel
+                                            {{ 'goal.action.edit'|trans }}
                                         </a>
                                     </div>
                                 </div>
@@ -295,7 +293,7 @@
                                              aria-valuenow="{{ progress.percent }}"
                                              aria-valuemin="0"
                                              aria-valuemax="100"
-                                             aria-label="Postęp realizacji celu">
+                                             aria-label="{{ 'overview.goal.progress_aria'|trans }}">
                                             <div class="goal-progress-bar" style="width: {{ progress.percent }}%"></div>
                                         </div>
                                         <span class="overview-goal-percent">{{ progress.percent }}%</span>
@@ -304,16 +302,16 @@
                             </section>
                         {% elseif item.target is defined %}
                             <section class="overview-goal-banner">
-                                <strong>Wartość docelowa:</strong> {{ item.target|pl_number }}
+                                <strong>{{ 'overview.goal.target_label'|trans }}</strong> {{ item.target|pl_number }}
                             </section>
                         {% endif %}
 
                         {% if item.summary is not null %}
                             {% set s = item.summary %}
                             {% set unit_suffix = item.unit ? ' ' ~ item.unit : '' %}
-                            <div class="overview-metrics" aria-label="Podsumowanie serii {{ item.label }}">
+                            <div class="overview-metrics" aria-label="{{ item.label }}">
                                 <div class="overview-metric">
-                                    <span class="overview-metric-label">Ostatni wynik</span>
+                                    <span class="overview-metric-label">{{ 'overview.metric.latest'|trans }}</span>
                                     <strong class="overview-metric-value">
                                         {{ s.latest_value|pl_number }}{{ unit_suffix }}
                                     </strong>
@@ -321,7 +319,7 @@
                                 </div>
 
                                 <div class="overview-metric">
-                                    <span class="overview-metric-label">Zmiana w okresie</span>
+                                    <span class="overview-metric-label">{{ 'overview.metric.change'|trans }}</span>
                                     <strong class="overview-metric-value">
                                         {% if s.delta is null %}
                                             —
@@ -335,25 +333,25 @@
                                     </strong>
                                     <small>
                                         {% if s.delta is not null %}
-                                            od {{ s.first_date|date('d.m.Y') }}
+                                            {{ 'overview.metric.change_since'|trans({'%date%': s.first_date|date('d.m.Y')}) }}
                                         {% else %}
-                                            wymagane min. 2 wpisy
+                                            {{ 'overview.metric.change_min_two'|trans }}
                                         {% endif %}
                                     </small>
                                 </div>
 
                                 <div class="overview-metric">
-                                    <span class="overview-metric-label">Zakres (min – maks)</span>
+                                    <span class="overview-metric-label">{{ 'overview.metric.range'|trans }}</span>
                                     <strong class="overview-metric-value">
                                         {{ s.min|pl_number }} – {{ s.max|pl_number }}{{ unit_suffix }}
                                     </strong>
-                                    <small>w wybranym okresie</small>
+                                    <small>{{ 'overview.metric.range_sub'|trans }}</small>
                                 </div>
 
                                 <div class="overview-metric">
-                                    <span class="overview-metric-label">Liczba wpisów</span>
+                                    <span class="overview-metric-label">{{ 'overview.metric.count'|trans }}</span>
                                     <strong class="overview-metric-value">{{ s.count }}</strong>
-                                    <small>punktów na wykresie</small>
+                                    <small>{{ 'overview.metric.count_sub'|trans }}</small>
                                 </div>
                             </div>
                         {% endif %}
@@ -362,11 +360,11 @@
                             <div class="overview-chart-legend" aria-hidden="true">
                                 <span class="overview-legend-item">
                                     <span class="overview-legend-swatch overview-legend-swatch--series"></span>
-                                    Wyniki
+                                    {{ 'overview.legend.series'|trans }}
                                 </span>
                                 <span class="overview-legend-item">
                                     <span class="overview-legend-swatch overview-legend-swatch--target"></span>
-                                    Wartość docelowa ({{ item.target|pl_number }})
+                                    {{ 'overview.legend.target'|trans({'%value%': item.target|pl_number}) }}
                                 </span>
                             </div>
                         {% endif %}
@@ -376,8 +374,8 @@
                             title: item.label,
                             chart: item.chart,
                             points: item.points,
-                            date_label: 'Data',
-                            value_label: 'Wartość',
+                            date_label: 'chart.date',
+                            value_label: 'chart.value',
                             unit: item.unit
                         } only %}
                     </div>
