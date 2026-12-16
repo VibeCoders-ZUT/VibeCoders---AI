@@ -1,19 +1,25 @@
-{# Wyświetla katalog ćwiczeń z wyszukiwaniem, filtrowaniem, wyborem i formularzem dodawania własnego ćwiczenia. dodany calu katalog cwiczen#}
-{% extends 'dashboard/index.html.twig' %}
+{# Wyświetla katalog ćwiczeń z wyszukiwaniem, filtrowaniem, wyborem i formularzem dodawania własnego ćwiczenia. #}
+{% extends 'base.html.twig' %}
 
 {% import 'components/_form.html.twig' as ui %}
 
+{% block title %}{{ 'exercise.picker_title'|trans }} – {{ 'app.name'|trans }}{% endblock %}
+
 {% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/workouts.css') }}">
     <link rel="stylesheet" href="{{ asset('styles/exercise-catalog.css') }}">
 {% endblock %}
 
-{% block layout_attributes %} inert{% endblock %}
+{% block main_attributes %} class="site-shell workout-main"{% endblock %}
 
-{% block overlay %}
-    <div class="exercise-overlay">
-        <dialog class="exercise-picker" open aria-modal="true" aria-labelledby="exercise-title" aria-describedby="exercise-description">
+{% block body %}
+    <div class="workout-container">
+        <a class="workout-back-link" href="{{ path('app_dashboard') }}">
+            <span aria-hidden="true">←</span> {{ 'navigation.dashboard'|trans }}
+        </a>
+        <section class="exercise-picker" aria-labelledby="exercise-title" aria-describedby="exercise-description">
             <header class="exercise-header">
-                <h2 id="exercise-title">{{ 'exercise.picker_title'|trans }}</h2>
+                <h1 id="exercise-title">{{ 'exercise.picker_title'|trans }}</h1>
                 <a class="exercise-button exercise-close" href="{{ path('app_dashboard') }}" aria-label="{{ 'form.close'|trans }}">×</a>
             </header>
             <p id="exercise-description">{{ 'exercise.picker_description'|trans }}</p>
@@ -99,6 +105,6 @@
                     </div>
                 </form>
             </section>
-        </dialog>
+        </section>
     </div>
 {% endblock %}

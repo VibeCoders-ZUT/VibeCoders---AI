@@ -1,4 +1,5 @@
 <?php
+
 // GET pokazuje katalog, obsługuje filtrowanie i wybór. POST dodaje własne ćwiczenie.
 namespace App\Controller;
 
